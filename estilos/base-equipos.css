@@ -1,0 +1,812 @@
+/* GENERADO — NO EDITAR AQUI.
+   Copia de mercato-motor/web/base-equipos.css. Se reescribe sola cada vez que se sirve o se publica el
+   sitio, asi que cualquier cambio hecho en este fichero se pierde sin avisar.
+   Lo compartido se toca en el motor; lo propio de esta liga, en estilos/liga.css. */
+  /* --- Los grupos y sus rejillas --- */
+  /* La competicion se lee POR GRUPO, no como una lista seguida: con los 28
+     equipos uno detras de otro no se sabe donde acaba uno y empieza el otro, y
+     la clasificacion —que es contra lo que se lee esto— va por grupo.
+     El contenedor es una columna y cada grupo aporta su titulo y su rejilla. El
+     titulo va FUERA de las tarjetas —no es una tarjeta mas ni un encabezado
+     dentro de otra— porque es lo que separa las mitades.
+     Una liga de UN solo grupo pinta una rejilla con el mismo CSS y el mismo JS:
+     cuantos grupos hay lo dice el JSON, no hay caso especial que escribir. */
+  .equipos { display: flex; flex-direction: column; margin-top: var(--sp-24px); }
+  .titulo-grupo {
+    display: flex; align-items: baseline; gap: var(--sp-8px); width: fit-content;
+    margin: var(--sp-24px) 0 var(--sp-12px); font-size: var(--t-h2); font-weight: 700;
+    border-bottom: 2px solid var(--accent); padding-bottom: var(--sp-4px);
+  }
+  .titulo-grupo:first-child { margin-top: 0; }
+  .titulo-grupo span { font-size: var(--t-xs); font-weight: 500; color: var(--muted); }
+
+  /* En estrecho el titulo del grupo se queda pegado bajo la cabecera mientras
+     se recorre ese grupo, y lo empuja el siguiente al llegar. Con 14 equipos
+     por grupo en una sola columna, a mitad de scroll uno ya no sabe si esta
+     mirando el A o el B.
+     `top` sale de `--alto-barra`, que mide el JS: la cabecera cambia de alto
+     segun se abran los filtros o no, y un numero fijo aqui la solaparia o
+     dejaria un hueco. El respaldo es por si el JS no llega a correr.
+     El fondo NO es transparente: debajo pasan tarjetas y el texto se leeria
+     encima del de ellas. Y el ancho completo con `width: auto`, que de origen
+     es `fit-content` y dejaba el resto de la linea transparente. */
+  /* max-ok: el título de grupo solo es pegajoso en estrecho; el estado ancho es el flujo normal con los márgenes de otras reglas, y recomponerlo en un `min-width` duplicaría esos valores */
+  @media (max-width: 559px) {
+    .equipos { margin-top: var(--sp-12px); }
+    .titulo-grupo {
+      position: sticky; top: var(--alto-barra, var(--alto-barra-respaldo)); z-index: var(--z-titulo-grupo);
+      padding-top: var(--sp-8px); background: var(--bg);
+    }
+    /* Suelto conserva su subrayado del ancho del TEXTO, que es como se lee un
+       titulo. Pegado pasa a ancho completo: con `fit-content`, el fondo solo
+       tapaba las letras y las tarjetas se veian pasar por el resto de la linea.
+       La clase la pone el JS —CSS no sabe todavia si un sticky esta pegado— y
+       el cambio no mueve nada de sitio porque el alto no varia.
+       El `box-shadow` es una banda solida del color de la pagina DEBAJO del
+       subrayado: sin ella el contenido que pasa por detras roza la linea. No
+       puede ser `padding-bottom`, que empujaria el subrayado lejos del texto,
+       ni `margin-bottom`, que al estar pegado no se ve. */
+    .titulo-grupo.pegado { width: auto; box-shadow: 0 var(--sp-6px) 0 var(--bg); }
+  }
+
+  /* Masonry con CSS Grid, y SOLO cuando hay dos columnas.
+     Frente a `columns`, que es lo que habia antes, gana dos cosas:
+       - Recoloca DE VERDAD: si una tarjeta encoge, la rejilla vuelve a colocar
+         las demas, incluso pasandolas de columna. Con columnas solo subian las
+         de su propia columna y la otra se quedaba con hueco.
+       - Orden de lectura izquierda-derecha, no en vertical por columna.
+     En una sola columna no hay nada que equilibrar, asi que la rejilla es una
+     lista normal con su hueco: las filas de 1px y el `grid-row` calculado a mano
+     son exactamente lo que NO se quiere ahi, porque una pista fija de 1px no
+     crece con la tarjeta y las apilaria unas encima de otras.
+     `align-items: start` es imprescindible en el modo de dos columnas: sin el,
+     la tarjeta se estiraria al alto que le asigna su propio span y el calculo se
+     realimentaria.
+     `--columnas` no es decorativo: es el contrato con el JS. Quien decide
+     cuantas columnas hay es esta hoja, y el JS solo lo lee para repartir. No
+     puede deducirlo midiendo `grid-template-columns`, que es lo que se hacia
+     antes: al colocar las tarjetas les escribe `grid-column: 2`, y eso crea una
+     columna implicita que hace que una rejilla de UNA columna se mida como de
+     dos. A partir de ahi ya no vuelve nunca, y al estrechar la ventana las
+     tarjetas se quedaban amontonadas unas encima de otras. */
+  .rejilla { --columnas: 1; display: grid; grid-template-columns: 1fr; gap: var(--sp-16px); }
+  @container contenido (min-width: 1000px) {
+    .rejilla {
+      --columnas: 2;
+      grid-template-columns: 1fr 1fr;
+      column-gap: var(--sp-16px); row-gap: 0;
+      grid-auto-rows: 1px; align-items: start; grid-auto-flow: row dense;
+    }
+  }
+
+  /* --- La tarjeta de equipo --- */
+  /* UNA sola tarjeta por equipo: el borde, el fondo, el radio y la sombra viven
+     aqui, y lo de dentro son secciones sin recuadro propio.
+     `overflow: hidden` es lo que hace que el color de la cabecera respete las
+     esquinas redondeadas; sin el, el tinte se sale por las puntas. */
+  /* Es un `.card.card--flush` de la base (borde, fondo, radio, sombra y el recorte
+     de las esquinas): aqui solo lo que lo hace de equipo. */
+  .equipo { min-width: 0; }
+  /* Los equipos que hay que mirar con lupa —cuenta compartida— se distinguen ya
+     desde el borde, antes de leer la nota. */
+  .equipo.con-nota { border-color: color-mix(in srgb, var(--ambar) 45%, var(--line)); }
+
+  /* La franja de color del club, arriba de la cabecera. Va aqui y no en una
+     liga porque el color del club lo tienen las dos —de la camiseta en la FEB,
+     del escudo en la FAB— y la tarjeta se lee igual en las dos.
+     Arriba y a poca altura: es identidad, no decoracion, y con mas grosor
+     compite con el nombre del club.
+     Si una liga tiene clubes de color muy claro, la franja se pierde sobre el
+     panel: eso se corrige en su liga.css, que es quien sabe si le pasa. */
+  .cab { border-top: var(--borde-realce) solid color-mix(in srgb, var(--tinte, var(--accent)) 70%, transparent); }
+
+  /* Identidad a la izquierda, cifras a la derecha. Fondo con el color del propio
+     club muy diluido: `--tinte` lo pone cada equipo, y si la federacion no da
+     color cae al acento de la casa.
+     El alto lo marca su contenido: desde que la lista es masonry cada tarjeta
+     va por libre y no hay filas con las que cuadrar.
+     OJO al orden DENTRO del bloque: `border: 0` va primero porque resetea los
+     cuatro lados; escrito despues borraria el borde inferior. La huella ordena
+     las declaraciones alfabeticamente, asi que este detalle no lo ve. */
+  .cab {
+    display: flex; align-items: center; gap: var(--sp-12px);
+    background: color-mix(in srgb, var(--tinte, var(--accent)) 12%, var(--panel));
+    border: 0;
+    /* Las lineas de DENTRO de la tarjeta van con el color del club, no en gris.
+       El fondo teñido al 12% apenas se ve en clubes de color suave, y era lo
+       unico que decia de quien es la tarjeta; con las separaciones tambien
+       teñidas el color se lee de un vistazo sin gritar.
+       Al 45% y no al 100%: a plena fuerza compite con el contorno de la propia
+       tarjeta y parece que hay dos cajas. */
+    border-bottom: 2px solid color-mix(in srgb, var(--tinte, var(--accent)) 45%, transparent);
+    padding: var(--sp-10px) var(--sp-12px);
+  }
+
+  /* En estrecho, las cifras salen de la cabecera y se meten en un globo.
+     Apiladas debajo estiraban la tarjeta y en la misma linea partian el nombre
+     del club en cuatro lineas de dos palabras; escondidas, la cabecera se queda
+     en escudo + identidad, que es lo que de verdad identifica al equipo.
+     Container query y no media query: lo que decide es el ancho de la TARJETA,
+     asi que una tarjeta estrecha se compacta aunque la pantalla sea grande. */
+  .info-equipo { display: none; }
+  /* max-ok: la cabecera de equipo se compacta según el ancho de su tarjeta y reescribe posición y medidas cuyo valor ancho está en reglas base y en bloques posteriores; invertirlo obliga a reescribirlas */
+  @container contenido (max-width: 560px) {
+    .cab { position: relative; }
+    /* En la ESQUINA y fuera del flujo: en la fila le quitaba al nombre del club
+       28px mas su hueco, justo lo que hace falta para que un nombre largo deje
+       de partirse en lineas de dos palabras. Lo unico que le pasa por debajo es
+       la primera linea —el grupo y el club— y a esa se le reserva sitio con un
+       padding; el nombre del equipo se queda con el ancho entero. */
+    .info-equipo {
+      position: absolute; inset-block-start: var(--sp-6px); inset-inline-end: var(--sp-6px);
+      display: grid; place-items: center; cursor: pointer;
+      inline-size: var(--info-equipo-caja); block-size: var(--info-equipo-caja); padding: 0; margin: 0;
+      background: none; border: 0; color: var(--muted); border-radius: var(--r-sm);
+    }
+    .linea-sup { padding-inline-end: var(--sp-24px); }
+    .info-equipo svg { width: var(--info-equipo-icono); height: var(--info-equipo-icono); }
+    .info-equipo[aria-expanded="true"] { color: var(--tinte-texto, var(--accent)); background: color-mix(in srgb, var(--tinte, var(--accent)) 14%, transparent); }
+    /* El globo cuelga de la cabecera y tapa lo de abajo en vez de empujarlo: si
+       empujara, abrirlo movería la tarjeta y las de al lado con masonry. */
+    .cifras {
+      position: absolute; z-index: var(--z-cifras-equipo); top: calc(100% - var(--sp-4px)); right: var(--sp-8px);
+      display: none; text-align: left; min-width: var(--cifras-min);
+      padding: var(--sp-10px) var(--sp-12px);
+      background: var(--panel); border: 1px solid var(--line);
+      border-radius: var(--radio-control); box-shadow: var(--shadow);
+    }
+    .cifras.abierta { display: block; }
+  }
+
+  /* Escudo. No lo tienen todos los equipos, y los que lo tienen vienen con
+     proporciones muy distintas —de 11 KB a 149 KB, cuadrados y apaisados— asi
+     que la caja es de tamaño fijo y `contain` para no deformar ninguno.
+     Con `height: auto` un escudo vertical aportaba su alto intrinseco (mas de
+     100px en alguno) y estiraba la cabecera: el escudo mandaba sobre la tarjeta
+     en vez de al reves.
+     No es cuadrada a proposito: los escudos federativos suelen ser mas altos
+     que anchos y encajados en un cuadrado quedan pequeños flotando en el
+     centro. Los que en realidad son foto de perfil en vez de escudo se veran
+     como una foto recortada; si eso molesta se arregla aqui, para todos. */
+  .escudo {
+    align-self: center; flex: none; object-fit: contain;
+    width: var(--escudo-equipo-ancho); height: var(--escudo-equipo-alto);
+  }
+
+  .identidad { display: flex; align-items: stretch; gap: var(--sp-10px); min-width: 0; flex: 1; }
+  .identidad > span:last-child { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+  /* El grupo va solo encima del nombre. */
+  .linea-sup { display: flex; align-items: center; gap: var(--sp-6px); flex-wrap: wrap; line-height: 1.2; }
+  .grupo { font-size: var(--t-2xs); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  /* El CLUB y su localidad, detras del grupo. Va arriba y en pequeño porque es
+     el nombre estable —el que cruza temporadas— mientras que el grande es el
+     del equipo, que lleva patrocinador y cambia cada año. Lleva el pabellon
+     como tooltip: es lo que da sentido a la localidad. */
+  .club-lugar { font-size: var(--t-2xs); color: var(--muted); overflow-wrap: anywhere; }
+  /* El punto SEPARA del grupo, asi que solo existe si hay grupo delante. En una
+     liga de grupo unico -donde el grupo no se pinta- se quedaba colgando al
+     principio de la linea: "· (Badalona)". Con `:first-child` el separador
+     desaparece con lo que separaba. */
+  .club-lugar:not(:first-child)::before { content: "·"; margin-inline-end: var(--sp-6px); }
+  /* El nombre grande de la tarjeta. Es un h3 porque el h2 de la pagina se lo
+     lleva el titulo del grupo, que va por encima de las rejillas. */
+  .nombre-club { font-size: var(--t-h3); line-height: 1.2; margin: 0; overflow-wrap: anywhere; }
+
+  /* Adonde ir a comprobarlo: las cuentas del club, que son las MISMAS que vigila
+     el escaneo, asi que llevan a la fuente de todo lo que hay en la tarjeta.
+     Lo que cada liga tenga se declara en su mercato.js; aqui solo se pintan.
+     ORDEN: este bloque declara `fill: currentColor` para los iconos rellenos (X,
+     Facebook) y empata en especificidad (0,1,1) con el `svg[data-trazo]` del
+     final de la hoja. Va antes a proposito, para que la excepcion del trazo
+     siga ganando. */
+  .enlaces { display: flex; align-items: center; gap: var(--sp-8px); margin-block-start: var(--sp-4px); }
+  .enlaces a {
+    display: inline-flex; color: var(--muted);
+    /* Area de toque comoda sin que el icono crezca: en movil, 16px de SVG son
+       imposibles de acertar con el dedo. */
+    padding: var(--sp-4px); margin: calc(var(--sp-4px) * -1);
+    border-radius: var(--r-sm);
+  }
+  .enlaces a:hover { color: var(--tinte-texto, var(--accent-texto)); background: color-mix(in srgb, var(--tinte, var(--accent)) 10%, transparent); }
+  .enlaces svg { inline-size: var(--enlaces-icono); block-size: var(--enlaces-icono); fill: currentColor; }
+  /* Ancho al contenido: asi la barra mide lo que el texto que tiene encima.
+     Centrado vertical propio: la cabecera estira sus hijos, y sin esto el bloque
+     de cifras se pegaba arriba mientras la identidad quedaba centrada. */
+  .cifras { text-align: right; flex: none; align-self: center; }
+  .barra { height: var(--barra-cobertura-alto); border-radius: var(--r-pill); background: var(--line); overflow: hidden; margin-top: var(--sp-4px); }
+  /* Relleno con el color del propio club y no con el acento: la barra dice
+     cuanto se sabe de ESE equipo, y teñida de su color se lee como parte de su
+     tarjeta en vez de como un widget de la pagina.
+     Si una liga tiene clubes de color muy claro, la barra sobre `--line` se
+     queda invisible: eso se corrige en el liga.css de esa liga, que es quien
+     sabe cuales son. */
+  .barra i { display: block; height: 100%; background: var(--tinte, var(--accent)); }
+
+  /* Nota de cuenta compartida. Va pegada bajo la cabecera y de lado a lado: es
+     una advertencia sobre TODO lo que viene debajo, no sobre un movimiento. */
+  .nota-equipo {
+    margin: 0; padding: var(--sp-8px) var(--sp-12px);
+    font-size: var(--t-xs); line-height: 1.4; color: var(--ambar-texto);
+    background: color-mix(in srgb, var(--ambar) 12%, transparent);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .par { display: grid; align-content: start; }
+  /* Relleno solo ARRIBA y ABAJO: la tabla llega de lado a lado de la tarjeta,
+     que es donde mejor luce el rayado de filas. El sangrado lateral se lo dan
+     solo los textos, para que no queden pegados al borde. */
+  /* La TARJETA es su propio contenedor de consulta, con nombre PROPIO.
+     Hacia falta porque `contenido` es la envoltura ENTERA: a 1100px de pantalla
+     caben dos tarjetas por fila y cada una mide 524px, pero el contenedor sigue
+     midiendo 1100, asi que los tramos estrechos no aplicaban y la tabla de
+     plantilla se salia 84px de su tarjeta. El ancho que manda para lo que hay
+     DENTRO de una tarjeta es el de la tarjeta, no el de la pagina.
+     Nombre nuevo y no `contenido` a proposito: renombrarla haria que las
+     decenas de reglas `@container contenido (…)` que ya existen pasaran de
+     golpe a resolverse contra la tarjeta. Puede que ese sea el destino, pero es
+     un cambio de calado en las tres ligas y no se hace de pasada. */
+  .bloque { padding: var(--sp-12px) 0; min-width: 0; container: tarjeta / inline-size; }
+  .bloque > .vacio { padding: 0 var(--sp-12px); }
+  /* El titulo y su interruptor, en la misma linea y a extremos opuestos. El
+     sangrado va en el contenedor: puesto en el encabezado se lo comeria el
+     subrayado.
+     El nivel es h4 y no h3 porque los de arriba ya estan pillados: el h2 es el
+     titulo del grupo y el h3 el nombre del club. */
+  .titulo-bloque {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: var(--sp-12px); padding: 0 var(--sp-12px);
+    margin-bottom: var(--sp-8px);
+  }
+  /* Y AIRE POR ARRIBA cuando el titulo viene detras de otro bloque. Sin esto, el
+     encabezado de «Con señal y sin reconocer a nadie» quedaba pegado al borde de
+     la tabla anterior y las dos se leian como una sola: no se veia donde acaba lo
+     que es dato y empieza lo que no lo es, que es justo la unica frontera que hay
+     que ver en esa pagina. Lo pidio Luismi el 15-08.
+     Con el selector de hermano, no como margen fijo: el primer titulo de la
+     pagina no lo lleva, que ahi el aire ya lo pone el contenedor. */
+  .card + .titulo-bloque,
+  .bloque + .titulo-bloque { margin-top: var(--sp-32px); }
+  /* Y LA FRONTERA DE LA VISTA REVISION, que es otra cosa y necesita mas aire.
+
+     Arriba estan los MOVIMIENTOS -lo que es dato- y debajo las publicaciones
+     con señal en las que no se reconocio a nadie -lo que NO lo es-. Esa es la
+     unica frontera que hay que ver en esa pagina, y con 32px las dos tablas
+     volvian a leerse como una sola.
+
+     Y NO por el hermano anterior, que es como estaba y por eso se rompio: la
+     tabla de movimientos ahora lleva pie de paginacion, asi que quien precede
+     al titulo ya no es `.card` ni `.bloque` sino `.tabla-mandos`, y la regla de
+     arriba dejo de casar sin dar ningun aviso. Con `:has()` la condicion mira
+     HACIA DELANTE -el bloque que viene detras es el de sin-persona- y deja de
+     depender de lo que alguien meta en medio manana.
+
+     `:has()` ya se usa en esta hoja (`.tabla-buscar:has(input:focus-visible)`,
+     `.solo-activo .bloque:not(:has(...))`), asi que no estrena nada. Va DESPUES
+     de la regla de arriba a proposito: las dos pesan igual y gana la ultima. */
+  .titulo-bloque:has(+ .sin-persona) { margin-top: var(--sp-56px); }
+  /* La liga de la vecina va DENTRO del h4 —es parte del titulo, no una etiqueta
+     suelta al lado— asi que hereda tamaño, fuente y el subrayado de acento. Lo
+     unico que se le quita es lo que la haria pasar por titulo: el peso y las
+     mayusculas. Es una aclaracion, y se lee como tal. */
+  .titulo-bloque h4 .pista { font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--muted); }
+  .titulo-bloque h4 {
+    margin: 0; width: fit-content; font-size: var(--t-xs); font-weight: 700; color: var(--ink);
+    text-transform: uppercase; letter-spacing: .06em;
+    /* `fit-content` arriba es lo que hace que el subrayado mida lo que el TEXTO
+       y no cruce la tarjeta de lado a lado. Con el ancho completo parecia un
+       separador de seccion, no un titulo subrayado. */
+    border-bottom: 2px solid var(--accent); padding-bottom: var(--sp-4px);
+  }
+  /* "Solo anuncios" es UNO para toda la pagina y vive en la barra de filtros; la
+     marca la lleva el contenedor de equipos, no cada bloque. Por eso el selector
+     no nombra a nadie por encima de la fila: le da igual de que ancestro cuelgue
+     la marca. `sin-noticia` solo la llevan las filas de la plantilla, asi que la
+     tabla de movimientos no se entera. */
+  .solo-activo tr.sin-noticia { display: none; }
+
+  /* Y si con el filtro puesto NO queda ninguna fila, se esconde la tabla entera
+     y se explica. Sin esto, la plantilla de un club del que no se ha leido nada
+     -Manresa, 15 jugadoras y 0 anuncios- quedaba en una cabecera de columnas
+     flotando sobre nada, que parece un fallo de la pagina y no una respuesta.
+     El aviso se escribe siempre y aqui se decide si se ve, porque quien sabe si
+     el filtro esta puesto es el CSS.
+     `:has()` mira si al bloque le queda alguna fila DE DATOS: se descuentan las
+     escondidas y la fila de titulo de las canteranas, que no es una jugadora. */
+  .nadie-con-anuncio { display: none; }
+  .solo-activo .bloque:not(:has(tbody tr:not(.sin-noticia):not(.grupo-filas))) .scroll { display: none; }
+  .solo-activo .bloque:not(:has(tbody tr:not(.sin-noticia):not(.grupo-filas))) .nadie-con-anuncio { display: block; }
+  /* El separador entre las que tenian ficha del equipo y las que subian de la
+     cantera. Es una fila de la MISMA tabla para que las columnas sigan
+     alineadas, asi que se disfraza de encabezado. */
+  tr.grupo-filas td {
+    padding: var(--sp-12px) var(--sp-12px) var(--sp-4px);
+    border-top: 1px solid var(--line); border-bottom: 0;
+    font-size: var(--t-2xs); font-weight: 700; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .06em;
+  }
+  /* Con "solo anuncios" puesto, un grupo entero puede quedarse sin filas: el
+     titulo solo sobrevive si le queda alguna detras. */
+  .solo-activo tr.grupo-filas:not(:has(~ tr:not(.sin-noticia))) { display: none; }
+  /* Al ocultar filas la tarjeta encoge y las COLUMNAS se recolocan: con masonry
+     eso hace que las de abajo salten de una columna a otra de golpe. Un
+     `transition` no sirve —anima propiedades, no un recalculo de columnas—, asi
+     que se usa la API de View Transitions, que si anima un cambio de
+     disposicion. Cada tarjeta necesita su propio nombre o el navegador funde la
+     pagina entera en vez de mover las piezas; el nombre lo pone el JS. */
+  @supports (view-transition-name: none) {
+    .equipo { view-transition-name: var(--vt); }
+  }
+  ::view-transition-group(*) { animation-duration: var(--dur-plegar); }
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*) { animation-duration: var(--dur-nula); }
+  }
+  /* Separador entre plantilla y movimientos: una linea, no un hueco. Con el
+     color del club, como la de la cabecera: son las dos divisiones internas de
+     la misma tarjeta y tienen que leerse como una sola familia. */
+  .bloque + .bloque { border-top: 2px solid color-mix(in srgb, var(--tinte, var(--accent)) 45%, transparent); }
+  /* El aviso de "sin plantilla previa" no es un vacio cualquiera: es la
+     explicacion de por que no hay tabla, y se lee como un parrafo. */
+  .caja-nota { line-height: 1.45; }
+  .caja-nota b { color: var(--ink); }
+
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: var(--t-body); }
+  th, td { padding: var(--sp-6px) var(--sp-8px); white-space: nowrap; text-align: center; }
+  th { font-size: var(--t-2xs); color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; border-bottom: 1px solid var(--line); }
+  th.jug, td.jug { text-align: left; }
+  /* Los nombres de club son largos y con el nowrap general sacaban la tabla de
+     la tarjeta. Es la unica columna que puede partirse sin perder legibilidad:
+     el resto son cifras y fechas. */
+  /* En MAYUSCULAS, como en la cronologia (`.club-frase .nom`). Aqui no lo
+     estaban, y no se veia como una diferencia entre vistas sino como una tabla
+     descuadrada: los clubes de nuestro censo llegan ya en mayusculas —"ALCUDIA
+     BASQUETBOL CLUB"— y los que vienen de resolver un @handle, con el nombre que
+     declara el perfil —"Franklin Pierce Women's Basketball"—, asi que la misma
+     columna mezclaba las dos formas fila con fila. Se normaliza al pintar y no
+     en el dato: el nombre que nos dio la fuente se guarda tal cual. */
+  td.proc { white-space: normal; min-width: 20ch; font-size: var(--t-sm); color: var(--muted); font-weight: 400; text-transform: uppercase; }
+  /* Y a partir de ahi, lo que quepa. Con 20ch fijos —el ancho de un movil— los
+     nombres de club caian a TRES lineas en pantalla grande teniendo la tarjeta
+     medio vacia: la columna del nombre se quedaba 354px para un nombre de 150.
+     Medido sobre las 73 filas de LF2, contando lineas de verdad con
+     `getClientRects()` —el alto de la celda no sirve, lo fija la fila— y
+     vigilando que ninguna tabla desborde su `.scroll`, que aqui es scroll
+     horizontal DENTRO de la tarjeta y es peor que partir una linea:
+        20ch  38 en una linea, 14 en tres o mas
+        28ch  53 …  3
+        34ch  65 …  3        <- de aqui en adelante ya casi no gana
+     Las tres que quedan a tres lineas son irreducibles: nombres larguisimos.
+
+     El techo lo levanto partir los movimientos POR TIPO. Mientras la tabla
+     mezclaba fichajes y renovaciones llevaba una columna Que con la pastilla,
+     y con ella 26ch ya desbordaba en Lucentum y 28ch en dos clubes: hubo que
+     escalonar el ancho e incluso BAJARLO al pasar la rejilla a dos columnas.
+     Sin esa columna no desborda ninguno hasta 36ch, asi que sobran los
+     escalones. Un cambio de estructura que se lleva por delante tres reglas.
+
+     ── El umbral: contra TARJETA y a 560 ─────────────────────────────────────
+
+     Va contra `tarjeta` y NO contra `contenido`, que es donde estaba y donde
+     miente: `contenido` es la envoltura entera, asi que a 1100px de pantalla
+     —dos tarjetas por fila, 524px cada una— daba 1100, encendia el suelo de 34ch
+     y le ponia 240px a una columna que cabia en 141. Con eso la tabla pedia 568
+     en una caja de 524 y devolvia el scroll lateral dentro de la tarjeta.
+
+     Y el numero baja de 668 a 560. El 668 estaba calculado para `contenido`
+     —descontando sus 16px de padding a cada lado— y al mudar la regla se quedo
+     el viejo, que contra la tarjeta no significa lo mismo. Se notaba: en una
+     tarjeta de 649px la procedencia se quedaba en su suelo de 20ch (141px)
+     mientras el nombre se llevaba 352, y «ELLSWORTH COMMUNITY COLLEGE» salia en
+     tres renglones al lado de media columna vacia. A 560 la tabla sigue cabiendo
+     de sobra: 34ch mas el suelo del nombre mas las dos columnas del anuncio son
+     545px. */
+  @container tarjeta (min-width: 560px) { td.proc { min-width: 34ch; } }
+  /* La columna del NOMBRE se come el hueco que sobre. Sin esto, la tabla
+     repartia el ancho entre las columnas segun su contenido y el club de
+     procedencia —que es texto largo— se llevaba mas sitio que la jugadora,
+     dejando ademas un margen muerto a la derecha. */
+  th.jug, td.jug { width: 100%; }
+  /* El rayado va por CLASE y no por `nth-child`, y no es un capricho: al filtrar
+     "solo con anuncio" las filas se esconden con `display: none`, pero
+     `nth-child` las sigue contando. Resultado: dos blancas seguidas, dos grises
+     seguidas, o una tabla que empieza en gris. No hay selector que cuente solo
+     lo visible, asi que la clase la pone el JS mirando el orden REAL de lo que
+     se ve (`rayarVisibles`). */
+  /* `fila-par` y no `par` a secas: `.par` ya existe en esta hoja para la pareja
+     de bloques de la tarjeta, con `display: grid`. Ponersela a un <tr> le daba
+     `display: grid` a la FILA y `block` a sus celdas: se apilaban una debajo de
+     otra y la fila pasaba de 61px a 128px. Una clase corta en una hoja larga
+     choca, y el navegador no avisa. */
+  tbody tr.fila-par { background: color-mix(in srgb, var(--ink) 3%, transparent); }
+  /* ORDEN: despues del rayado a proposito. Empatan en especificidad, asi que
+     gana la ultima, y una fila dudosa tiene que verse dudosa tambien en las
+     pares. Subir este bloque por encima del anterior la apagaria en media
+     tabla sin cambiar la huella. */
+  /* La fila que hay que mirar, entera del mismo ambar: el fondo solo no bastaba
+     —bajando la pagina se pasa de largo— y el color del texto es lo que de
+     verdad frena el ojo. Es el mismo de la pastilla `revisar`, para que se lean
+     como una sola cosa y no como dos avisos distintos.
+     Se salta lo que YA lleva su propio color de fondo: las pastillas de estado
+     son blancas sobre rojo o verde y teñirlas las borraria. */
+  tbody tr.dudoso { background: color-mix(in srgb, var(--revisar) 12%, transparent); }
+  /* Menos en la vista de REVISION, donde todas las filas lo son: un fondo que
+     cubre la tabla entera no señala nada y solo tapa el rayado, que ahi si
+     ayuda a seguir la fila de lado a lado. La clase se queda —el punto, el texto
+     y el motivo siguen colgando de ella—, se va el fondo y nada mas.
+     El rayado hay que REPONERLO a mano en la segunda linea. Quitar el fondo se
+     lleva por delante `.fila-par`, que es otra regla de fondo, y la tabla queda
+     lisa —justo lo que esto venia a recuperar—. Se probo con `revert`, que no
+     vale: vuelve al estilo del NAVEGADOR, no a la regla de autor de al lado. */
+  .en-revision tbody tr.dudoso { background: none; }
+  .en-revision tbody tr.dudoso.fila-par { background: color-mix(in srgb, var(--ink) 3%, transparent); }
+  tbody tr.dudoso td,
+  tbody tr.dudoso td :not(.pill):not(.pill *) { color: var(--revisar); }
+  /* Y el enlace a la fuente, que va con `currentColor` y por tanto ya hereda. */
+  tbody tr.dudoso a { color: var(--revisar); }
+
+  /* La FOTO arriba, y el nombre centrado con lo suyo.
+     Es `align-items: flex-start` en el contenedor y `align-self: center` en el
+     bloque del nombre, y no al reves: la foto es una caja de alto FIJO, asi que
+     lo que se coloca es ella; el nombre mide lo que mide y se centra contra la
+     celda entera.
+     En una fila corta no se nota, pero en movil la descripcion apila dos clubes
+     y la fila pasa de 70 a 135px: la foto centrada quedaba flotando a media
+     altura, lejos del nombre al que pertenece. Arriba, las dos empiezan donde
+     empieza la fila. */
+  .jugadora { display: flex; align-items: flex-start; gap: var(--sp-10px); }
+  /* El nombre arriba tambien, y con 2px de correccion optica: la primera linea
+     de texto no empieza en el borde de su caja -el interlineado reparte hueco
+     arriba y abajo-, asi que a ras de caja la letra sale un par de pixeles por
+     debajo del canto de la foto. Se sube esos 2px para que lo que se alinee sea
+     lo que se VE, que es el alto de la mayuscula y no la caja de linea. */
+  .jugadora > .nombre { align-self: flex-start; margin-top: -2px; }
+  /* Caja de foto de tamaño FIJO con la silueta debajo: las dos capas se apilan
+     en la misma celda de grid, asi que si la imagen no llega —se quita sola con
+     su onerror— queda la silueta y la fila no cambia de alto.
+     Apiladas y no como dos elementos hermanos porque donde las fotos NO estan
+     descargadas (la FEB las sirve desde su servidor) no se sabe al pintar si va
+     a haber foto o no. Donde si lo estan se comporta igual, asi que esta version
+     vale para las dos y no hay dos maneras de pintar la misma casilla. */
+  .retrato {
+    /* `relative` para que la insignia se ancle A LA FOTO. Sin esto se iba al
+       primer ancestro posicionado —la pagina— y el dorsal aparecia flotando
+       suelto en una esquina de la pantalla. */
+    position: relative;
+    display: grid; place-items: center; flex: none;
+    width: var(--retrato-ancho); height: var(--retrato-alto); border-radius: var(--r-sm); overflow: hidden;
+    background: var(--bg); border: 1px solid var(--line); color: var(--muted);
+  }
+  .retrato > * { grid-area: 1 / 1; }
+  .retrato svg { width: var(--retrato-icono); height: var(--retrato-icono); }
+  .retrato img { place-self: stretch; width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+  /* Miniatura del anuncio. Rectangular y del mismo formato que el retrato: aqui
+     lo que hay que distinguir es la CAMISETA —los clubes publican a la fichada
+     con la del club anterior— pero si las dos columnas no miden igual el ojo
+     salta entre apaisadas y verticales. */
+  /* El enlace no da forma a nada: la caja la pone `.retrato`, que es la misma
+     que usa la plantilla. Aqui solo queda el envoltorio que lleva al anuncio.
+     Tenia su propio tamaño, su borde y su radio duplicados del retrato, y esa
+     copia es la que dejaba la fila vacia cuando la imagen no cargaba. */
+  .foto-anuncio { display: block; flex: none; }
+  .foto-anuncio:hover .retrato { border-color: var(--accent); }
+
+  /* La esquinita de la foto: lo que antes era una columna entera. El dorsal en
+     la plantilla y el semaforo en los movimientos.
+     Va en la esquina INFERIOR DERECHA porque el retrato lleva `object-position:
+     top center`: la cara esta arriba y ahi abajo casi siempre hay camiseta o
+     fondo. Con sombra propia para que se lea igual sobre una foto clara que
+     sobre una oscura, que es la unica forma de no depender de la imagen. */
+  .foto-anuncio { position: relative; }
+  .insignia {
+    position: absolute; right: 0; bottom: 0;
+    display: grid; place-items: center; min-width: var(--insignia-ancho-min); height: var(--insignia-alto);
+    padding: 0 var(--sp-4px); border-radius: var(--radio-menudo) 0 var(--radio-insignia) 0;
+    background: var(--fondo-insignia); color: var(--texto-sobre-color);
+    font-size: var(--t-2xs); font-weight: 700; font-variant-numeric: tabular-nums;
+    line-height: 1; letter-spacing: 0;
+  }
+  /* El semaforo dentro de la insignia no necesita fondo: el punto ya es la
+     señal, y la caja oscura detras solo lo ensuciaria. */
+  .insignia:has(.semaforo) { background: none; padding: 0; min-width: 0; }
+  .insignia .semaforo { box-shadow: 0 0 0 2px var(--aro-semaforo); }
+  /* El semaforo va ARRIBA a la derecha, no abajo, y por dos razones que se
+     juntan justo en la misma esquina:
+       - En movil el faldon de "cantera" cruza el borde INFERIOR de la foto de
+         lado a lado, asi que un punto abajo a la derecha queda debajo de la
+         banda o pisandola.
+       - Y la insignia de la liga tambien vive abajo: N1 pinta ahi el DORSAL
+         (`plantilla.insignia`). Al empezar a marcar tambien las filas de
+         plantilla, las dos caian en el mismo sitio y se tapaban.
+     Cada cosa en su esquina: el dato de la liga abajo, la señal de revision
+     arriba. */
+  .insignia:has(.semaforo) { top: 0; bottom: auto; border-radius: 0 0 0 var(--radio-insignia); }
+  /* El FALDON: la pastilla de "cantera" montada en el borde de abajo de la foto.
+     Cruza la caja entera a proposito —de lado a lado, no una etiqueta pequeña
+     en una esquina— porque asi se lee como una banda sobre el retrato y no como
+     algo que se ha caido encima. El `.retrato` ya es `position: relative`.
+     `pointer-events: none` porque en las filas de movimiento la foto es un
+     ENLACE al anuncio: una banda encima que se coma el clic seria un fallo que
+     nadie relaciona con esta regla. */
+  .etq.faldon {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: var(--z-faldon);
+    pointer-events: none; text-align: center; border-radius: 0;
+    padding: 1px 0; font-size: var(--t-2xs); line-height: 1.25;
+    background: color-mix(in srgb, var(--panel) 88%, transparent);
+    backdrop-filter: blur(2px);
+  }
+  /* El nombre es lo unico que puede partirse en varias lineas; el resto de la
+     fila son pastillas y fechas. En una tarjeta ancha se le da un suelo de
+     150px, que es lo que hace que la columna no quede como una tira de una
+     palabra por linea. En movil ese suelo sobra: sin el, la tabla de plantilla
+     cabe entera y no hay que arrastrarla de lado para ver el estado, que es
+     justo el dato que se viene a mirar. */
+  /* El suelo de 150px va SIN condicion. Estuvo bajo container query mientras la
+     tabla llevaba las columnas de fecha y de fuentes: en movil no cabia y habia
+     que renunciar a el. Ahora esas dos se esconden en estrecho, asi que cabe en
+     los dos anchos y la excepcion sobra.
+     ORDEN: esto tiene que ir DESPUES de cualquier otra regla de `.nombre` con
+     su misma especificidad. Se puso el suelo arriba, en el bloque de estrecho, y
+     esta linea —que estaba mas abajo— lo mataba con un `min-width: 0`: la regla
+     salia tachada en el inspector y el nombre seguia partiendose.
+     Y es el SUJETO de la fila: la jugadora es de quien habla el dato, no el club
+     de al lado, asi que va en semibold y el club no. */
+  /* BLOQUE, y estuvo en flex.
+     En flex el nombre entero es UN item —es un nodo de texto suelto, o sea un
+     item anonimo—, asi que ocupa toda su linea aunque el apellido termine a
+     media caja: la pastilla de "cantera" no podia compartirla nunca y se iba a
+     una TERCERA linea con sitio de sobra detras ("Ariadna Dominguez / Cordon" y
+     la pastilla debajo). En flujo normal el texto y la pastilla son la misma
+     corriente: la pastilla va detras de la ultima palabra si cabe, y si no cae
+     sola, que es lo que se queria del flex.
+     Las dos lineas de debajo -fecha e iconos- siguen cayendo cada una a la suya
+     porque son `display: block`, sin necesitar el ancho del 100%.
+     SIN `align-self: flex-start`: lo llevaba "para que la caja no se estire al
+     alto de la fila", y eso ya lo impide el `align-items: center` del padre. Lo
+     que hacia de mas era clavarla ARRIBA, y como la celda de al lado centra lo
+     suyo, la fila se leia torcida —14-16px entre los centros de sus celdas, en
+     25 de 25 filas, medido por `auditar-maquetacion`—. */
+  .nombre { white-space: normal; min-width: var(--nombre-celda-min); font-weight: 600; }
+  /* La pastilla, una palabra mas de la frase: `inline-block` para que conserve
+     su relleno y su fondo, y centrada contra la linea para que no baile. */
+  .nombre > .etq { display: inline-block; vertical-align: middle; margin-left: var(--sp-4px); }
+
+  /* El nombre que enlaza a la federacion NO se pinta como un enlace: ni color de
+     acento ni subrayado permanente. En una tabla donde CADA fila lleva uno, eso
+     seria una columna entera teñida, y el color dejaria de significar nada.
+     Se comporta como enlace al pasar por encima, que es cuando hace falta
+     saberlo. Hereda el color y el peso del nombre, que es lo que se viene a
+     leer. */
+  .a-federacion { color: inherit; text-decoration: none; }
+  .a-federacion:hover { text-decoration: underline; text-underline-offset: 2px; }
+  .a-federacion:focus-visible {
+    outline: 2px solid var(--accent-texto, var(--accent)); outline-offset: 2px; border-radius: var(--radio-enlace-foco);
+  }
+
+  /* ── Donde vive la pastilla de "cantera", segun el ancho ──────────────────
+     Se pintan las DOS en el HTML y aqui se enseña una. No se puede mover una
+     sola con CSS: junto al nombre va dentro del flujo del texto —para caer
+     detras de la ultima palabra— y sobre la foto va absoluta contra OTRO padre,
+     y ningun `position` lleva un nodo de un padre a otro.
+
+     ESCRITORIO manda la de junto al nombre, que es donde estuvo siempre: ahi
+     sobra ancho, la fila no crece por una pastilla mas y se lee como parte del
+     nombre, que es lo que es.
+     MOVIL manda el faldon sobre la foto: alli el nombre ya ocupa dos lineas y
+     la pastilla caia a una tercera, dejando al sujeto de la fila repartido en
+     tres alturas. Sobre la foto no cuesta ni una linea. */
+  .etq.faldon { display: block; }
+  .nombre > .etq.junto-al-nombre { display: none; }
+  @container contenido (width > 559px) {
+    .etq.faldon { display: none; }
+    .nombre > .etq.junto-al-nombre { display: inline-block; }
+  }
+  /* La linea pequeña bajo el nombre, para lo que se sabe de una jugadora y no da
+     para columna propia. Que va escrito ahi lo decide cada liga —es
+     `filaDePlantilla` del CONTRATO— pero la linea es la misma pieza: donde una
+     federacion rellena un dato en 9 de 209 fichas, como columna serian 200
+     huecos vacios. */
+  .ficha { display: flex; flex-wrap: wrap; column-gap: var(--sp-6px); font-size: var(--t-2xs); color: var(--muted); line-height: 1.3; margin-top: var(--sp-2px); font-variant-numeric: tabular-nums; } /* N24: hueco entre datos, sin «·» */
+
+  /* Etiquetas de estado: fondo pleno, sin borde. Cada estado con un tono
+     claramente distinto — antes "alta" y "renueva" eran los dos verdes.
+     Que color va con cual, y por que estos tonos y no otros, justo debajo.
+     El color dice QUE pasa y nada mas. Hubo un `.p-confirmada` morado para lo
+     validado a mano y se quito: se comia el tipo —una baja confirmada dejaba de
+     verse como baja—, que es justo el dato que se viene a buscar. La
+     confirmacion se dice ahora en el tooltip, junto al destino. */
+  .pill { display: inline-block; font-size: var(--t-2xs); font-weight: 700; border-radius: var(--r-pill); padding: var(--sp-2px) var(--sp-10px); color: var(--texto-sobre-color); text-transform: uppercase; letter-spacing: .06em; }
+  /* DOS noticias en la misma fila: quien ficha o renueva en verano y se va en
+     febrero. Van apiladas y en orden cronologico -arriba lo que paso primero-,
+     y con ellas se apilan igual su fecha y sus iconos en las celdas de al lado,
+     para que la segunda linea de cada columna hable de lo mismo.
+
+     `align-items: stretch` con el contenedor en `inline-flex`: el contenedor
+     mide lo que la pastilla mas ancha -no lo que la celda-, asi que estirar
+     iguala las dos entre si sin que ninguna se coma el ancho de la columna.
+     FICHAJE y BAJA tienen cuatro letras de diferencia y desalineadas se leian
+     como dos cosas sueltas en vez de como la historia de una jugadora.
+
+     Solo se emite el envoltorio cuando hay mas de una, asi que esta regla no
+     alcanza a las filas normales. */
+  .pills { display: inline-flex; flex-direction: column; align-items: stretch; gap: var(--sp-4px); }
+  .pills .pill { text-align: center; }
+  td.anuncio .linea, td.col-fuente .linea { display: block; }
+  /* La segunda linea, mas apagada: la de arriba es la noticia con la que empezo
+     la temporada y la de abajo la que manda hoy, pero visualmente la primera es
+     la que sobra si hay prisa. */
+  td.anuncio .linea + .linea, td.col-fuente .linea + .linea { margin-top: var(--sp-4px); }
+  /* VERDE el fichaje y AZUL la renovacion, al reves de como estaban: el verde de
+     "algo nuevo y bueno" pesa mas que la asociacion contraria, y era lo primero
+     que chirriaba al mirar la columna.
+
+     Y un paso mas claros los tres. Estaban en el nivel 700 de la paleta y se
+     leian apagados. El suelo no es el gusto sino el CONTRASTE: el texto va a
+     --t-2xs, o sea 10,4px, que para WCAG es texto normal por mucho que este en
+     negrita —el umbral de "grande" son 18,66px en negrita—, asi que hace falta
+     4,5:1 contra el blanco. Por eso no se baja al 600 entero: el verde emerald
+     600 (#059669) se queda en 3,77:1 y no pasa.
+     Medidos: verde 4,92 · azul 5,17 · rojo 4,83. Van los tres en la misma franja
+     a proposito, para que ninguno parezca mas vivo que los otros. */
+  /* La renovacion en GRAFITO. Es el unico de los tres que no dice nada por si
+     mismo, y aqui eso es la virtud: renovar es que NO pasa nada — sigue quien ya
+     estaba—, asi que el color que le toca es el neutro. El verde y el rojo se
+     reservan para lo que si es noticia.
+     Donde se veia peor era en la tabla de plantilla, la unica que NO tiene
+     fichajes: alli conviven solo renueva y baja, y cualquier color saturado
+     contra el rojo se lee como dos avisos peleandose en vez de como una pareja.
+     Descartados por medicion, no a ojo (tono del fichaje: 165°):
+       azul       choca con el acento —LF2 es azul marino, LFCh celeste—.
+       teal       a 10° del verde del fichaje.
+       violeta    valia (97° y 5,70:1) pero mete un cuarto color a una tabla que
+                  ya tiene tres, para el estado que menos que contar tiene.
+       otro verde los de la misma familia quedan a 21-23°: se leen como el mismo
+                  color, que es justo lo que a esta hoja ya le paso una vez.
+     Y el grafito es `var(--ink)`, EL MISMO con el que esta escrita la pagina, no
+     un gris elegido aparte. Un neutro suelto siempre acaba desafinando contra el
+     texto que tiene al lado; enganchado al token no puede.
+     Lleva `color: var(--panel)` en vez del blanco de `.pill`, y eso es lo que la
+     hace INVERTIRSE con el tema: hoy la web va siempre en claro —nadie pone
+     `data-theme`— pero el token esta declarado y el dia que se encienda `--ink`
+     pasa a ser casi blanco. Con el blanco fijo de `.pill` seria una pastilla
+     blanca con letra blanca; asi es tinta sobre panel en los dos, 15,6:1 en
+     claro y 16,2:1 en oscuro. Es el unico de los tres que puede hacerlo: los
+     otros dos son colores, no tinta.
+     No compite con `.p-nada`, que ademas va hueca y punteada. */
+  .p-alta { background: var(--movimiento-alta); }        /* verde: entra alguien nuevo */
+  .p-renovacion { background: var(--ink); color: var(--panel); }  /* la tinta de la pagina */
+  .p-baja { background: var(--movimiento-baja); }        /* rojo: se va */
+  .p-nada { background: transparent; color: var(--muted); border: 1px dashed var(--line); font-weight: 500; }
+  /* "revisar" en la columna de procedencia: no es un estado del fichaje sino
+     una tarea nuestra, asi que va hueca y del ambar de la fila dudosa en vez de
+     rellena como las otras. Rellena competia con la pastilla del estado, que si
+     habla del movimiento. */
+  .p-revisar { background: transparent; color: var(--revisar); border: 1px solid currentColor; font-weight: 700; }
+  /* «(*)»: por confirmar por Gemini. Hueca y apagada: no es una duda nuestra
+     ni del lector, es un aviso de que falta el visto bueno del modelo. */
+  .p-confirmar { background: transparent; color: var(--muted); border: 1px dashed currentColor; }
+  /* La pastilla de "cantera" es un item mas del flex de `.nombre`: cae de linea
+     sola cuando no cabe, sin forzarla a bloque. Antes iba `display: block` y se
+     llevaba SIEMPRE una linea entera aunque sobrara sitio de sobra. */
+  /* `height: fit-content` porque es un item de un flex y por defecto se estira
+     al alto de la linea: la caja de la pastilla salia mas alta que su texto. */
+  .etq { width: fit-content; height: fit-content;
+    font-size: var(--t-2xs); color: var(--muted); border: 1px solid var(--line);
+    border-radius: var(--radio-menudo); padding: 0 var(--sp-4px); }
+  /* En la columna de procedencia la pastilla va pegada al nombre del equipo y se
+     leia como parte de el —"...CIUDAD DE MOSTOLES cantera"—. Solo aqui: junto al
+     nombre de la jugadora la caja es un flex con su propio `gap`. */
+  /* Y SIN LAS MAYUSCULAS DE LA COLUMNA. `td.proc` va en `text-transform:
+     uppercase` y la pastilla lo heredaba: salia «CANTERA» aqui y «cantera» en la
+     tabla de renovaciones, que es la misma etiqueta. La de renovaciones es la
+     buena —no es un nombre de club, es una nota— asi que se apaga aqui. */
+  .proc .etq { margin-inline-start: var(--sp-6px); text-transform: none; }
+
+  /* Columna de numeros agrupados: se leen mejor alineados por la cifra, y el
+     separador en gris para que no compita con los datos. */
+  th.num, td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  td.num .sep { color: var(--muted); }
+
+  .semaforo { display: inline-block; width: var(--semaforo-caja); height: var(--semaforo-caja); border-radius: 50%; }
+  .s-verde { background: var(--ok); }
+  .s-ambar { background: var(--ambar); }
+  .s-rojo { background: var(--danger); }
+  a { color: var(--accent-texto); }
+  .vacio { color: var(--muted); font-size: var(--t-sm); padding: var(--sp-12px); }
+  /* Fecha y fuente van en COLUMNAS distintas. Juntas en una celda, el par se
+     centraba como un bloque y el icono caia a media columna; en columna propia
+     queda pegado al borde derecho de la tabla.
+     `width: 1%` con la tabla al 100% deja la columna al ancho de su contenido:
+     el resto del espacio se lo reparten las demas y el icono no se separa. */
+  td.anuncio { text-align: right; font-variant-numeric: tabular-nums; }
+  /* Varios iconos caben en la celda: se alinean en fila con un hueco minimo. */
+  th.col-fuente, td.col-fuente { width: 1%; padding-left: var(--sp-4px); white-space: nowrap; }
+  td.col-fuente .fuente { display: inline-grid; vertical-align: middle; margin: 0 var(--sp-2px); }
+  .fuente { display: grid; place-items: center; width: var(--fuente-caja); height: var(--fuente-caja); margin: 0 auto; color: var(--muted); }
+  /* Se tiñe el icono con el color del club, sin recuadro: mismo gesto que la
+     barra de cobertura. */
+  /* EL TINTE COMO COLOR DE TEXTO va mezclado con la tinta del tema: a plena
+     fuerza, el de un club de color claro desaparece. Roquetas es #f3f4f6, y su
+     icono de Instagram se volvia invisible al pasar el raton (Luismi, 02-11).
+     Con la tinta, el color del club se reconoce y se lee en claro y en oscuro.
+     Va en `.equipo` y no en :root: ahi es donde se pone `--tinte`. */
+  .equipo { --tinte-texto: color-mix(in oklab, var(--tinte, var(--accent-texto)) 40%, var(--ink)); }
+  a.fuente:hover { color: var(--tinte-texto, var(--accent-texto)); }
+  .fuente svg { width: var(--fuente-icono); height: var(--fuente-icono); fill: currentColor; }
+  /* Los iconos dibujados a TRAZO no se rellenan, en ningun contexto.
+     Va suelta y no dentro de un contenedor a proposito: esta misma regla vivia
+     encerrada en `.fuente`, asi que al estrenar los enlaces de la cabecera
+     Instagram, la web y la federacion salieron como manchas negras opacas. Una
+     regla de pintado que depende de DONDE se use el icono se rompe la proxima
+     vez que se use en otro sitio.
+     ORDEN: tiene que ir DESPUES de cualquier `X svg { fill: currentColor }`,
+     porque empatan en especificidad (0,1,1) y gana la ultima. Por eso esta al
+     final de la hoja, detras de `.fuente svg` y de `.enlaces svg`.
+     Y por eso mismo: un liga.css que estrene un `X svg { fill: currentColor }`
+     propio se carga DESPUES que esta hoja y vuelve a ganar, asi que tendria que
+     repetir esta excepcion junto a su bloque. Hoy no hace falta en ninguno —los
+     dos sitios donde se pintan iconos viven aqui— pero el dia que haga falta el
+     sintoma es este: Instagram y la web salen como manchas negras opacas. Ya se
+     pago una vez. */
+  svg[data-trazo] { fill: none; stroke: currentColor; stroke-width: 2; }
+
+  /* Cursor de ayuda: sin el, nadie sabe que ahi hay un tooltip con el destino. */
+  .pill.con-pista { cursor: help; }
+  /* Por que hay que mirar ese movimiento, dicho con todas las letras debajo del
+     nombre. El semaforo ambar avisa; esto explica. */
+  .aclara { display: block; color: var(--ambar-texto); font-size: var(--t-2xs); line-height: 1.3; margin-top: var(--sp-2px); }
+
+  /* ══ MANDOS MAESTROS ═══════════════════════════════════════════════════
+     Vista y Temporada son los dos unicos controles visibles en las TRES
+     vistas. No son un filtro mas: son DONDE ESTAS. Estaban dentro de la barra
+     plegable, asi que para saber si mirabas Cronologia o Revision -y para
+     cambiarlo- habia que desplegarla y buscar. Lo dijo Luismi: «asi es dificil
+     saber si estamos en Cronologia o en Revision, y para cambiar hay que
+     expandir y seleccionar».
+     Ahora salen de la barra: la vista abajo en una isla siempre visible y la
+     temporada arriba en la cabecera. Los <select> de siempre siguen ahi,
+     escondidos, y son los que mandan: esto solo les cambia el valor. Si un dia
+     estorba, se esconde `.isla-vistas` y todo vuelve a funcionar como antes.
+     ═════════════════════════════════════════════════════════════════════ */
+
+  /* ── La vista: isla abajo, del ancho de su contenido ─────────────────
+     Ajustada al contenido y centrada en las TRES resoluciones. Una franja de
+     lado a lado a 1440px se lee como una valla que parte la pagina; y en movil,
+     estirada, pesa mas de lo que aporta. Sin variante por tamaño no hay un solo
+     `if` de dispositivo en el componente. */
+  /* Es un `.segmented.segmented--accent` de la base (botones con aria-pressed): aqui
+     solo donde flota. */
+  .isla-vistas {
+    position: fixed; bottom: var(--sp-12px); left: 50%; transform: translateX(-50%);
+    z-index: var(--z-bottom-nav); border: 1px solid var(--line); box-shadow: var(--sombra-isla);
+  }
+  /* El texto se cae por ANCHO, no por dispositivo: lo decide el JS midiendo, asi
+     que en un movil con las dos vistas del publico las palabras siguen ahi. */
+  .isla-vistas.solo-iconos button { padding: 0; width: var(--isla-boton-ancho); }
+  .isla-vistas.solo-iconos button span { display: none; }
+  /* Y el colchon, que es lo que impide que la isla tape la ultima fila para
+     siempre. Es la unica pega que tiene ponerla abajo, y se paga con esto. */
+  body.con-isla { padding-bottom: calc(var(--control-h) + var(--sp-32px)); }
+
+  /* ── La vista, dicha con todas las letras en el titulo ────────────────
+     La isla es el mando y ESTO es la etiqueta. Con eso se cae la unica pega de
+     los iconos —que hay que aprenderselos—: no hace falta descifrar el icono
+     para saber donde estas, porque lo pone arriba. */
+
+  /* ── La temporada: un paso, donde antes iba el texto ─────────────────
+     Es una SERIE, no una lista: cada verano se añade una y ninguna se va. Un
+     desplegable crece para siempre; el paso mide igual con 2 que con 12.
+     Sin «en curso»: el bloque baja de dos renglones a uno y la cabecera pierde
+     14px de alto, que en movil se notan. */
+  /* 28px y no 32: encogerlo es lo que deja sitio para separarlo del nombre de la
+     competicion, que es lo que se pedia. Ver `.lema`. */
+  .paso-temporada {
+    display: inline-flex; align-items: center; height: var(--paso-temporada-alto); overflow: hidden;
+    background: var(--form-surface); border: 1px solid var(--line); border-radius: var(--r-sm);
+  }
+  .paso-temporada button { border-radius: 0; }
+  .paso-temporada .val {
+    min-width: var(--paso-valor-min-compacto); text-align: center; font-size: var(--t-sm); font-weight: 600;
+    font-variant-numeric: tabular-nums; height: 100%; padding: 0 var(--sp-8px);
+    border-inline: 1px solid var(--line); display: grid; place-items: center;
+  }
+  @media (width > 560px) { .paso-temporada .val { min-width: var(--paso-valor-min); } }

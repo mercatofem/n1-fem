@@ -1,0 +1,49 @@
+/* GENERADO — NO EDITAR AQUI.
+   Copia de mercato-motor/web/zona-toque.css. Se reescribe sola cada vez que se sirve o se publica el
+   sitio, asi que cualquier cambio hecho en este fichero se pierde sin avisar.
+   Lo compartido se toca en el motor; lo propio de esta liga, en estilos/liga.css. */
+/* Zona de toque de 44 px en las piezas propias de Mercato, SIN cambiar el aspecto
+   (N22; Luismi, 22-12: «opción B»). Lo mismo que hace base-diseno en sus componentes
+   (componentes/zona-toque.css): un pseudo invisible, centrado, de al menos
+   --objetivo-tactil por lado, que recoge el toque. Va aparte de base.css porque esa
+   hoja está en su tope de líneas; se copia a cada liga como ella (compartido.mjs).
+
+   Lo que NO va aquí: los campos (buscador, desplegables y el combo de equipo), que no
+   admiten pseudo o se recortan a sí mismos, y los iconos de fuente, que van de dos en dos
+   a unos 20 px: una zona de 44 taparía el centro del vecino (tocar Instagram abriría X).
+   Los decide Luismi. */
+:where(.enlaces a, .interruptor) { position: relative; }
+
+.enlaces a::after,
+.foto-anuncio::after,
+.info-equipo::after,
+.interruptor::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  inline-size: max(100%, var(--objetivo-tactil));
+  block-size: max(100%, var(--objetivo-tactil));
+  transform: translate(-50%, -50%);
+}
+
+/* El botón de información va a 6 px de la esquina de la tarjeta, que recorta: centrada, su
+   zona se salía 3 px y quedaba cortada. Sale de la esquina del botón hacia dentro. */
+.info-equipo::after {
+  inset-block-start: 0;
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+  transform: none;
+}
+
+/* El paso de temporada recortaba con `overflow: hidden` para redondear los botones de
+   los extremos, y con él recortaba también su zona de toque. Ahora no recorta: los
+   botones de los extremos heredan el redondeo de la caja por su lado de fuera. */
+.paso-temporada { overflow: visible; }
+.paso-temporada > :first-child { border-start-start-radius: inherit; border-end-start-radius: inherit; }
+.paso-temporada > :last-child { border-start-end-radius: inherit; border-end-end-radius: inherit; }
+
+/* base-diseno 1.15 deja que `.segmented` salte de línea en vez de hacer scroll (para no
+   recortar la zona de toque). La isla de vistas es fija y centrada con `left: 50%`, así
+   que el navegador solo le ofrece medio ancho y la partía en dos aunque cabe en una. */
+.isla-vistas { flex-wrap: nowrap; }

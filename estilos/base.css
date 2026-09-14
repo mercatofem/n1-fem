@@ -1,0 +1,619 @@
+/* GENERADO — NO EDITAR AQUI.
+   Copia de mercato-motor/web/base.css. Se reescribe sola cada vez que se sirve o se publica el
+   sitio, asi que cualquier cambio hecho en este fichero se pierde sin avisar.
+   Lo compartido se toca en el motor; lo propio de esta liga, en estilos/liga.css. */
+/* Base compartida de los Mercato.
+   =================================================================
+   Esta hoja es el MOTOR de la presentacion: todo lo que se ve igual en AND
+   Mercato, LF2 Mercato y el que venga detras. Se copia tal cual a
+   <repo>/estilos/base.css al servir y al publicar; el fichero copiado esta
+   gitignorado y no se edita alli. El sitio para tocar esto es este.
+
+   El criterio es el mismo del CONTRATO: ¿cambiaria esta linea si la liga fuese
+   otra? Si no, vive aqui. Si si, vive en <repo>/estilos/liga.css.
+
+   Los tokens (color, espaciado, tipografia) vienen de tokens.css, que se carga
+   ANTES que esta hoja y es identico en los tres repos.
+
+   Dos reglas de las que no se sale:
+     - Espaciado y tipografia SIEMPRE por token (--sp-*, --t-*), nunca px a
+       mano. Y sin valor de respaldo: tokens.css se carga siempre, asi que
+       `var(--sp-12px, 12px)` solo es ruido que hay que mantener por duplicado.
+       Lo unico que sigue en px son las medidas intrinsecas de un componente
+       —la caja de una foto, el grosor de una linea— porque no son ni espaciado
+       ni texto y no hay token para ellas.
+     - Las rejillas se adaptan por CONTAINER query, nunca por el ancho de la
+       ventana: asi la misma tarjeta cabe igual en la pagina, en un panel
+       estrecho o incrustada.
+
+   Y un aviso sobre el ORDEN, que es lo unico que la huella de huella-css.mjs
+   no puede vigilar: hay bloques aqui abajo que dependen de ir DESPUES de otro
+   con su misma especificidad. Van señalados uno a uno. Reordenar esta hoja sin
+   leer esos avisos cambia lo que se ve sin cambiar la huella. */
+
+  /* El acento pintando TEXTO, que no siempre puede ser el mismo color.
+     Un acento oscuro (el verde de LF2) vale para las dos cosas: rellena una
+     barra y se lee sobre blanco. Uno claro, no. El #01ebce de N1 queda bien de
+     superficie y da 1,52:1 como texto —los numeros de las baldosas y los
+     enlaces se volvian ilegibles—, asi que la liga que tenga ese problema
+     declara aqui su version legible.
+     Por defecto es el propio acento: quien no lo declare se queda como estaba. */
+  :root { --accent-texto: var(--accent); }
+
+  /* Y el de al lado, que es el problema INVERSO: texto encima de un relleno del
+     acento pleno. Aqui lo que decide no es si el acento se lee, sino si se lee
+     lo que va sobre el, y cada liga cae de un lado:
+       N1  acento claro (#01ebce) -> texto oscuro. Con blanco se borraba.
+       LF2 acento marino (#082560) -> texto blanco. Con oscuro se borraba.
+     Por defecto oscuro, que es lo que habia; la liga de acento oscuro declara su
+     version en su liga.css. Un solo color para las dos rompe siempre a una.
+
+     Y el valor es un LITERAL, no `var(--ink)`, que es lo que era antes y estaba mal:
+     `--ink` cambia con el tema SIEMPRE, y el acento no tiene por que. LF2 declara
+     uno para cada tema; N1 y LFCh usan el mismo azul claro en los dos, asi que con
+     `var(--ink)` el texto se iba a casi blanco en oscuro y a casi negro en claro
+     sobre el MISMO azul. Un literal no puede hacer eso.
+
+     BLANCO por defecto (LF2). N1 y LFCh lo declaran OSCURO (#19252d) en su liga.css:
+     hubo un tiempo en blanco por decision de Luismi («pon el texto de la opcion
+     seleccionada en blanco para N1 y LFC»), pero media 1,52:1 y 2,17:1, y el 22-12,
+     con la comparativa delante, lo cambio a oscuro (10,2:1 y 7,2:1).
+     El valor de cada liga vive en SU liga.css; esta linea solo es el
+     de quien no declara nada. */
+  :root { --texto-sobre-accent: #fff; }
+
+  /* El acento de la liga, para los componentes de base-diseno. Los colores de marca
+     de cada liga (el cian de N1, el marino de LF2, el celeste de LFCh) no son una
+     marca de la base: aqui se ENGANCHAN a los tokens que leen sus componentes, sin
+     un solo color nuevo. Quien toque el acento de una liga lo cambia en su
+     liga.css (`--accent`, `--accent-texto`, `--texto-sobre-accent`) y los botones,
+     las pestañas y los segmentados lo siguen solos.
+     Falta en la base una marca por liga (marcas/): cuando exista, esto se va. */
+  :root {
+    --accent-solid: var(--accent);
+    --accent-solid-hover: color-mix(in srgb, var(--accent) 88%, var(--ink));
+    --accent-solid-active: color-mix(in srgb, var(--accent) 76%, var(--ink));
+    --accent-on-solid: var(--texto-sobre-accent);
+    --accent-fg: var(--accent-texto);
+    --accent-soft: color-mix(in srgb, var(--accent) 12%, var(--panel));
+    --accent-soft-hover: color-mix(in srgb, var(--accent) 20%, var(--panel));
+    --accent-soft-fg: var(--accent-texto);
+    --border-focus: var(--accent-texto);
+    --border-accent: var(--accent);
+  }
+
+  /* Modo compacto de la base, por referencia (como DatosFAB): la pagina es densa —tablas
+     de plantilla en 650px, columnas medidas en `ch`— y con la escala normal cada cuerpo
+     de letra crece un 7 % y se parten nombres y salen scrolls laterales. Los valores
+     compactos de la base (0,875 / 0,8125 / 0,75 rem; 34 y 28 px de control) caen
+     practicamente donde estaban los de esta hoja (0,9 / 0,82 / 0,75 rem; 36 px). */
+  :root {
+    --t-body: var(--t-compact-body);
+    --t-sm: var(--t-compact-sm);
+    --t-xs: var(--t-compact-xs);
+    --control-h: var(--control-h-compact);
+    --control-h-sm: var(--control-h-compact-sm);
+  }
+
+  /* El ambar de "esto hay que mirarlo". Lo comparten la pastilla `revisar`, el
+     texto de su fila y el fondo, para que se lean como un solo aviso.
+     Va aqui y no en tokens.css porque no es del sistema de color de la marca:
+     es de una herramienta de trabajo, y ademas no se publica —ver sitio.mjs—. */
+  /* La BANDA de las cabeceras teñidas: la barra de arriba, el `thead` de la tabla
+     y su pie. Vive aqui —y no junto a la tabla, que es donde nacio— porque la usa
+     tambien la cabecera de la pagina: «si modificamos el thead, hay que modificar
+     el bgcolor de la navegacion». Un solo numero, y las dos van siempre iguales.
+     Estaba al 10% y a LF2 no le llegaba: su acento es marino, y al 10% sobre blanco
+     da #e6e9ef contra un fondo de pagina #f2f4f7. Doce puntos por canal, o sea nada.
+     Al 18% son treinta y pico y ademas se lee AZUL, que es lo que se pedia.
+     El `color-mix` sobre `--panel` y no sobre blanco: asi sirve igual en las tres
+     ligas y no se rompe en tema oscuro, donde el panel es casi negro. */
+  :root { --banda-tabla: color-mix(in srgb, var(--accent) 18%, var(--panel)); }
+
+  :root { --revisar: #b45309; }
+  :root[data-theme="dark"] { --revisar: #f59e0b; }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: var(--t-body)/1.5 var(--font-sans, system-ui); }
+  /* El margen lateral de base es el de estrecho, 8px: son 16px de ancho util por lado
+     que se le devuelven a las tablas, y en un movil eso es una columna. */
+  .envoltura { max-width: var(--envoltura-max); margin: 0 auto; padding: 0 var(--sp-8px) var(--sp-56px); }
+  @media (width > 559px) { .envoltura { padding-inline: var(--sp-16px); } }
+  /* Los dos contenedores de consulta de la pagina. Todo lo que se recoloca lo
+     hace mirando el ancho de su contenedor, no el de la ventana. El index.html
+     de cada repo tiene que marcarlos: `<div class="envoltura cabecera">` en la
+     barra superior y `<div class="envoltura contenido">` en el cuerpo. Sin esas
+     dos clases las container queries de mas abajo no disparan nunca y la pagina
+     se queda en su version estrecha para siempre. */
+  .cabecera { container: cabecera / inline-size; }
+  .contenido { container: contenido / inline-size; }
+
+  /* Cabecera fija: titulo y filtros siempre a mano al bajar.
+     Y es ademas el ancla del panel flotante de filtros. Va en la barra ENTERA y
+     no en la envoltura de dentro, para que el fondo llegue de borde a borde. */
+  .barra-sup {
+    position: sticky; top: 0; z-index: var(--z-barra-superior);
+    background: var(--banda-tabla);
+    /* El acento de la liga y no el gris de siempre: es la unica linea de la
+       pagina que separa la marca del contenido, y teñida cierra la cabecera en
+       vez de solo terminarla. A 2px para que se lea como una barra. */
+    border-bottom: 2px solid var(--accent);
+    box-shadow: var(--sombra-barra-superior);
+  }
+  .barra-sup .envoltura { padding-top: var(--sp-12px); padding-bottom: var(--sp-12px); }
+  /* Marca a un extremo y competicion al otro. En movil se apilan y el texto
+     vuelve a la izquierda, que centrado o pegado al borde queda descolgado. */
+  .marca { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-16px); flex-wrap: wrap; }
+
+  /* La marca, en sus formas. Cada liga usa UNA segun lo que tenga, y todas viven
+     aqui a proposito: estrenar un logo o retirarlo tiene que ser cambiar el
+     index.html de ese repo y nada mas.
+       - Solo logo: <h1><img class="logo" width height alt="..."></h1>. El SVG no
+         trae width/height propios, solo viewBox, asi que el <img> los declara y
+         reserva su hueco antes de cargar.
+       - Escudo y nombre: <h1 class="marca-nombre"><img class="marca-escudo">
+         <span class="marca-texto">Liga <span>Mercato</span></span></h1>.
+       - Solo nombre: lo mismo sin el <img>.
+
+     El envoltorio `.marca-texto` NO es opcional aunque no haya escudo, y por eso
+     va documentado aqui: `.marca-nombre` es un flex con `gap`, y sin envoltorio
+     ese hueco se mete tambien ENTRE las dos palabras y las separa tanto como al
+     escudo. Ademas el estilo del segundo termino cuelga de el: escrito como
+     `.marca-nombre span` casaba los dos y el nombre de la liga perdia su color
+     de acento. */
+  .logo { height: var(--logo-alto); width: auto; display: block; }
+  .marca-nombre {
+    display: flex; align-items: center; gap: var(--sp-10px);
+    margin: 0; font-size: var(--t-h1); font-weight: 800; line-height: 1.1;
+    color: var(--accent-texto); letter-spacing: -.01em;
+  }
+  /* El escudo no se encoge cuando la cabecera se estrecha, que es justo cuando
+     mas falta hace reconocerlo de un vistazo. */
+  .marca-escudo { inline-size: var(--escudo-marca); block-size: var(--escudo-marca); object-fit: contain; flex: none; }
+  .marca-texto { white-space: nowrap; }
+  .marca-texto span { color: var(--ink); font-weight: 300; }
+
+  /* Mobile-first: el lema arranca alineado a la izquierda, como el resto de la
+     columna, y solo se va a la derecha cuando la cabecera es lo bastante ancha
+     para que marca y lema convivan en la misma linea. */
+  .lema { margin: 0; font-size: var(--t-sm); line-height: 1.35; color: var(--muted); text-align: left; }
+  .lema .lema__sub { color: var(--ink); font-weight: 600; }
+  /* CENTRADO, no a la derecha. `.lema` mide lo que su hijo mas ancho —el nombre de
+     la competicion— asi que centrando, el paso de temporada queda centrado DEBAJO
+     de ese nombre en vez de los dos alineados por el borde derecho, que es donde no
+     se veian como una unidad. Lo pidio Luismi: «centra ese label con el selector».
+     El nombre pasa a bloque y el <br> del HTML sobra: con los dos en bloque, el aire
+     entre lineas lo da el margen y se puede medir. Con el <br> quedaba una linea
+     vacia de por medio. */
+  @container cabecera (min-width: 560px) { .lema { text-align: center; } }
+  .lema br { display: none; }
+
+  /* En estrecho la cabecera se queda en lo imprescindible: marca, temporada y
+     chevron, todo en una linea. El nombre de la competicion se cae —ya esta en
+     la marca y en el titulo de la pestaña— y la temporada se abrevia, que es lo
+     unico que de verdad cambia y hay que ver de un vistazo.
+     Antes ocupaba tres lineas y empujaba los equipos fuera de la pantalla. */
+  /* AQUI VIVIERON `.temp-corta`, `.temp-larga` y `.temp-estado`, retiradas el
+     03-09. La idea era cambiar la etiqueta de la temporada por una corta al
+     estrechar, pero NADIE emite esas clases: cero apariciones en el JS y el HTML
+     de las tres ligas, en el motor, y en las tres webs ya construidas. La mitad
+     de JavaScript nunca llego.
+     Se quitan porque enseñaban lo contrario de lo que pasa: quien leia este
+     bloque creia que la cabecera abrevia la temporada, y no la abrevia. Si algun
+     dia se quiere, vuelve con su mitad que la emita. */
+  .lema-competicion { display: block; margin-bottom: var(--sp-8px); }
+  /* max-ok: la cabecera estrecha pisa .marca, .marca-nombre, .marca-escudo, .lema y .marca-dcha, cuyos valores anchos viven en reglas base declaradas antes y en otros bloques; invertir obliga a reescribirlas todas */
+  @container cabecera (max-width: 559px) {
+    .lema-competicion, .lema br { display: none; }
+    .marca { flex-wrap: nowrap; gap: var(--sp-8px); }
+    .marca-nombre { font-size: var(--t-h2); }
+    .marca-escudo { inline-size: var(--escudo-marca-compacto); block-size: var(--escudo-marca-compacto); }
+    .lema { font-size: var(--t-xs); }
+    /* La temporada, pegada a su chevron y a la altura del nombre. Centrada en
+       la barra quedaba flotando entre las dos cosas sin pertenecer a ninguna;
+       con `baseline` se apoya en la misma linea que la marca y se lee como
+       parte de ella. El hueco baja porque el chevron es su boton: separarlos
+       los convertia en dos elementos sueltos. */
+    .marca-dcha { align-items: baseline; gap: var(--sp-2px); }
+    .plegar { align-self: center; }
+  }
+  .sub { color: var(--muted); font-size: var(--t-xs); margin: 0; } .sub--datos > span + span { margin-inline-start: var(--sp-8px); } /* N24: el hueco separa las cifras, no un «·» */
+
+  /* El lema y el chevron van juntos al extremo derecho; si no, `space-between`
+     los separaria a los tres. */
+  .marca-dcha { display: flex; align-items: center; gap: var(--sp-12px); }
+  /* Solo el icono: sin fondo ni recuadro, que la cabecera ya tiene bastante. */
+  .plegar { flex: none; color: var(--accent-texto); }
+  .plegar svg { width: var(--plegar-icono); height: var(--plegar-icono); }
+  /* En Cronologia y Revision no queda ni un filtro que enseñar, asi que el chevron
+     y su caja se van enteros —«y el chevron porque ya no habra nada para
+     expandir»—. Y hace falta la regla: `hidden` es `display:none` de la hoja del
+     NAVEGADOR y cualquier regla de aqui con clase le gana, asi que sin esto el
+     atributo se pone y el boton se sigue pintando. Tercera vez hoy. */
+  .plegar[hidden], .caja-filtros[hidden] { display: none; }
+  /* El mismo chevron sirve para los dos estados: abierto mira hacia arriba. */
+  .plegar svg { transition: transform var(--dur-plegar) ease; }
+  .plegar[aria-expanded="true"] svg { transform: rotate(180deg); }
+  @media (prefers-reduced-motion: reduce) { .plegar svg { transition: none; } }
+
+  /* El plegado va con `grid-template-rows` de 1fr a 0fr, que es lo unico que
+     anima bien un alto DESCONOCIDO: con `max-height` hay que inventarse un
+     numero y la animacion sale a trompicones si te pasas o se corta si te
+     quedas corto. El hijo necesita `min-height: 0` y `overflow: hidden` o no
+     encoge. */
+  .caja-filtros {
+    display: grid; grid-template-rows: 1fr;
+    margin-top: var(--sp-10px);
+    transition: grid-template-rows var(--dur-plegar) ease, margin-top var(--dur-plegar) ease, opacity var(--dur-opacidad) ease;
+  }
+  .caja-filtros > .filtros { overflow: hidden; min-height: 0; }
+  /* …pero ese `overflow: hidden` RECORTA el desplegable de Equipo, que es una
+     lista absoluta dentro de esta misma caja. Resultado: se abria y no se veia,
+     en las dos webs. El plegado y el combo se estorban, y gana el combo.
+
+     Abierta del todo, la caja deja salir a la lista. El retardo iguala la
+     duracion del plegado: mientras se despliega sigue recortando —si no, el
+     contenido se sale por debajo mientras crece— y solo al terminar suelta el
+     recorte. Al plegar, `.plegado` lo devuelve a `hidden` sin retardo, que es
+     justo lo que hace falta para que la animacion de cierre no se vea rota. */
+  .caja-filtros:not(.plegado) > .filtros { overflow: visible; transition: overflow var(--dur-nula) var(--dur-plegar); }
+  .caja-filtros.plegado { grid-template-rows: 0fr; margin-top: 0; opacity: 0; }
+  @media (prefers-reduced-motion: reduce) { .caja-filtros { transition: none; } }
+
+  /* En estrecho los filtros FLOTAN sobre la pagina en vez de empujarla.
+     Abiertos ocupaban media pantalla y desplazaban los equipos hacia abajo: al
+     cerrarlos, el contenido pegaba un salto y se perdia el sitio donde estabas.
+     Flotando, la pagina no se mueve: se tapa un rato y vuelve a aparecer donde
+     la dejaste.
+     Cuelga de .barra-sup, que es `sticky` y ya tiene z-index, asi que el panel
+     viaja con la cabecera al bajar. El fondo es el mismo tinte de la barra y no
+     translucido: debajo hay tablas con texto, y a traves no se leeria ninguno de
+     los dos. */
+  /* En estrecho, fuera la columna de la FECHA del anuncio. Es la que menos
+     aporta por lo que ocupa —"25/07/2026" son diez caracteres— y el dato no se
+     pierde: viaja en el title del icono de la red, que se queda al lado y
+     ademas es el que lleva a la publicacion.
+     Va por el contenedor del CONTENIDO y no por el de la cabecera: quien decide
+     si la tabla cabe es el ancho de la tarjeta, no el de la barra de arriba. */
+  /* --- La vista cronologica --- */
+  /* Una sola tabla a todo lo ancho, sin masonry ni columnas: aqui el orden es el
+     dato, y partirlo en dos columnas obligaria a leer en zigzag para seguir una
+     fecha. */
+  .equipos.en-cronologia { display: block; }
+  /* `.bloque.cronologia` y no `.cronologia` a secas: la tarjeta lleva las tres
+     clases —`card bloque cronologia`— y `.bloque` tambien pone padding. Con la
+     misma especificidad gana la que va despues en el fichero, que es `.bloque`,
+     asi que el `padding: 0` no llegaba a aplicarse nunca y la tabla salia con
+     12px arriba y abajo. Se sube la especificidad en vez de poner `!important`:
+     el resultado es el mismo y no empieza una escalada en una hoja que
+     comparten tres webs. */
+  .bloque.cronologia { padding: 0; overflow: hidden; }
+  /* Al saltar de pagina la tabla se sube arriba del todo, y arriba del todo esta
+     debajo de la barra pegada. Sin este margen el salto dejaba las dos primeras
+     filas tapadas por la cabecera.
+     Con respaldo, y aqui si toca aunque la hoja diga que no: `--alto-barra` no
+     sale de tokens.css, lo mide el JS al pintar. Es la misma excepcion —y el
+     mismo respaldo— que ya usa `.titulo-grupo` cuando se pega. */
+  .tabla-envoltura { container: tarjeta / inline-size; scroll-margin-top: calc(var(--alto-barra, var(--alto-barra-respaldo)) + var(--sp-8px)); }
+
+  /* --- Los mandos de la tabla: buscador, recuento, filas por pagina y paginas ---
+     Con ~200 anuncios por temporada, la tabla entera de una vez solo se puede
+     recorrer con el scroll. Estos mandos son los de cualquier tabla de datos, y
+     por eso NO estrenan aspecto: el buscador y el desplegable son `.campo`, el
+     mismo componente que los filtros de la barra de arriba, asi que la tabla se
+     maneja con los controles que ya se sabe manejar. Lo unico propio de aqui son
+     los botones de pagina, que no existian. */
+  /* TINTE FLOJO Y BORDE DE ACENTO, que es como se pintan las cabeceras de la casa.
+     Se probo el acento a plena fuerza en las tres bandas y no es lo que se quiere:
+     «no quiero los colores opacos, quiero los de la cabecera mas claros y usamos
+     bordes». El corte lo da el FILETE, no el relleno; el tinte solo dice que esa
+     banda no es una fila de datos. */
+  .tabla-mandos {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: var(--sp-8px) var(--sp-12px); padding: var(--sp-10px) var(--sp-12px);
+    background: var(--banda-tabla);
+  }
+  /* El pie cierra la tabla con el mismo filete de 2px con el que la abre el `thead`,
+     y por el mismo motivo: es el borde el que separa, no el color. */
+  .tabla-mandos.abajo { border-top: 2px solid var(--accent); }
+  /* La barra de encima del `thead` va pegada a el y con el mismo tinte, asi que sin
+     un filete se leerian como una banda unica de 70px: el rango y los titulos de
+     columna revueltos. Fino y gris, que aqui no hace falta cortar sino separar; el
+     corte de verdad lo da el filete de acento que ya cierra el `thead`. */
+  .tabla-mandos.sobre { border-bottom: 1px solid var(--line); }
+  /* El rango se lee igual que el recuento de la tarjeta: mismo cuerpo, mismo gris y
+     cifras de ancho fijo, que si no el numero baila al pasar de pagina. */
+  .tabla-rango { font-size: var(--t-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
+  /* `hidden` es `display:none` de la hoja del NAVEGADOR, y cualquier regla de aqui
+     con clase le gana: `.tabla-mandos { display: flex }` dejaba el pie a la vista
+     con el atributo puesto. Es la misma trampa que ya tenia documentada `.filtros
+     [hidden]`, y se ve igual de poco: el atributo dice que esta escondido.
+     Se pillo midiendo el `offsetParent` del desplegable —que es lo que de verdad
+     contesta si algo se pinta— en vez de fiarse del atributo. */
+  .tabla-mandos[hidden] { display: none; }
+  /* La tarjeta de mandos, SEPARADA de la de la tabla. Van dobles las clases porque
+     `.card` vive mas abajo en esta hoja y con la misma especificidad le ganaria el
+     fondo y el borde; es el mismo motivo por el que `.bloque.cronologia` los dobla.
+     La separacion es de 12px y no del `--block-gap` de la pagina: son dos mitades
+     del mismo componente y con el hueco grande dejan de leerse juntas.
+     El FONDO tambien se repite aqui, y no es redundante: `.tabla-mandos` ya lo pone,
+     pero `.card` lo pone tambien y con la misma especificidad, asi que gana el que
+     va despues en la hoja —`.card`, que esta 800 lineas mas abajo— y la tarjeta
+     salia BLANCA con el recuento escrito en blanco encima: texto invisible. Se vio
+     midiendo el fondo del padre, no en la captura, donde solo parecia que faltaba
+     el recuento.
+     El borde ENTERO del acento y no solo un filete: esta tarjeta no tiene tabla
+     debajo que la cierre, asi que el que la dibuja es su propio contorno.
+     Y va con la BANDA de fondo, sin borde y sin sombra: no es una tarjeta mas de la
+     pagina, es la cabecera de la tabla que tiene debajo. Con borde y sombra se leia
+     como una tarjeta suelta que compite con la de la tabla; sin ellos, y con el
+     mismo tinte que el `thead`, las dos se leen como una sola cosa en dos piezas.
+     Es `.card` de todos modos —conserva el radio y el sitio en el flujo— asi que
+     estas tres declaraciones son EXACTAMENTE las que la separan del resto, y por eso
+     estan las tres juntas y no repartidas. */
+  .card.tabla-jefe {
+    background: var(--banda-tabla); border: 0; box-shadow: none;
+    margin-bottom: var(--sp-12px);
+  }
+  /* Crece hasta un tope: un buscador a todo lo ancho de la tabla parece pedir una
+     frase, y aqui se teclean dos palabras. */
+  .tabla-buscar { flex: 1 1 var(--buscar-base); max-width: var(--buscar-max); }
+  /* SIN ETIQUETA. Llevaba «BUSCAR» delante y «jugadora o equipo» de sugerencia, y
+     eran dos textos diciendo lo mismo en el mismo hueco. Ahora la sugerencia es
+     «Buscar» y no hay etiqueta; el nombre para un lector de pantalla viaja en el
+     `aria-label`, que es donde tiene que estar.
+     De paso se lleva por delante todo el enredo de alinear dos textos de tamaños
+     distintos —lo de la linea de base— porque ya solo hay uno. Queda dicho por si
+     vuelve: centrar CAJAS y alinear TEXTOS no son lo mismo, y un texto en mayusculas
+     no tiene letras que bajen, asi que su tinta vive en la mitad de arriba de su
+     caja y centrarla la deja flotando.
+     Va DOBLE la clase porque `.campo` declara `min-height` implicito a traves de sus
+     hijos y vive 700 lineas mas abajo; con la misma especificidad ganaria el. */
+  .campo.tabla-buscar { min-height: var(--control-h); }
+  .tabla-buscar input[type="search"] {
+    font: inherit; font-size: var(--t-body); font-weight: 600; color: var(--ink);
+    background: none; border: 0; outline: none; min-width: 0; line-height: 1;
+    width: 100%; padding: 0; appearance: none; -webkit-appearance: none;
+  }
+  /* La cruz de borrar. Solo aparece cuando hay algo escrito —ver `montarTabla`— y
+     no reserva sitio cuando no esta: `flex: none` y sin margen, asi el campo no
+     cambia de ancho al empezar a teclear. */
+  .borrar-buscar { flex: none; margin-inline-start: var(--sp-4px); }
+  .borrar-buscar[hidden] { display: none; }
+  /* La crucecita nativa de WebKit se pinta sobre el fondo del campo y con el tema
+     oscuro se queda casi invisible; el campo se vacia con la tecla igual. */
+  .tabla-buscar input[type="search"]::-webkit-search-cancel-button { appearance: none; -webkit-appearance: none; }
+  .tabla-buscar input[type="search"]::placeholder { color: var(--muted); font-weight: 500; opacity: 1; }
+  /* El foco se dibuja alrededor del CAMPO, no del <input>.
+     Puesto en el input salia un rectangulo que no era el del control: el input ocupa
+     el 100% del campo, asi que su contorno con 2px de separacion caia justo encima
+     del borde redondeado del campo y por delante de la etiqueta «BUSCAR», dejando
+     dos marcos desalineados uno dentro de otro. Se veia en la captura de Luismi.
+     En los desplegables del resto de la pagina no pasa porque un <select> mide lo
+     que mide su texto y le sobra campo por todos lados; este lo llena entero. */
+  .tabla-buscar input[type="search"]:focus-visible { outline: none; }
+  .tabla-buscar:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* Mismo cuerpo y mismo gris que el recuento que vivia en la cabecera de la pagina:
+     es el mismo dato, mudado a donde estan las filas de las que habla. Sobre el
+     tinte flojo el gris de apoyo se lee igual que sobre el panel. */
+  .tabla-cuenta { font-size: var(--t-sm); color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+  /* La corta solo en estrecho; ver el `@container` del final del bloque. */
+  .cuenta-corta { display: none; }
+  /* Este no necesita los 140px de suelo de `.campo`: no esta en una fila de
+     filtros que tenga que dejar de bailar, y con ellos se quedaba medio vacio.
+     DOBLE la clase, que si no no sirve de nada: el suelo lo pone `.campo` y vive
+     700 lineas mas abajo, asi que con la misma especificidad gana el. Escrito
+     simple llevaba horas sin hacer nada y el desplegable seguia midiendo 140px;
+     se vio midiendolo, no leyendolo. */
+  /* Y a la MISMA altura que los botones de pagina, que estan a su lado en la misma
+     barra: el desplegable venia con los 34px de suelo que `.campo select` le pone a
+     todos los filtros de arriba, y al lado de un boton de 36 quedaba un escalon.
+     Se le da la altura al CAMPO y el <select> la llena; asi la altura vive en un
+     solo sitio y las dos piezas de la barra se atan al mismo token.
+     Doble clase en las dos, que si no gana `.campo` y `.campo select`, 700 lineas
+     mas abajo. Van cinco. */
+  .campo.tabla-porpagina { min-width: 0; height: var(--control-h); }
+  .campo.tabla-porpagina select { min-height: 0; height: 100%; }
+  .tabla-paginas { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-4px); justify-content: flex-end; }
+  /* Pastillas de `--panel` sobre el tinte flojo del pie, como el resto de controles
+     de la pagina. Vale porque el pie ya NO es un relleno de color: cuando lo fue, la
+     pastilla del que manda tenia que distinguirse a la vez de la barra y de sus
+     vecinas y no habia color con esa garantia. */
+  /* `inline-grid` y no el `inline-block` de un <button>: dentro va un SVG, que es
+     un elemento en linea y por tanto se apoya en la linea de base del boton, o sea
+     descolgado hacia abajo y con el hueco del descendente debajo. Con los numeros
+     no se notaba —son texto y el `text-align` los pone en su sitio— y con las
+     flechas si. Centrado de rejilla y valen los dos. Medido: 9px por los cuatro
+     lados. */
+  /* Es un `.btn` de la base (la pagina actual, `.btn--primary`): aqui solo el ancho
+     mínimo y las cifras tabulares. Los extremos se quedan apagados y no escondidos
+     (`disabled`): si desaparecieran, los numeros bailarian de sitio en cada salto. */
+  .pag { min-width: var(--control-h); padding: 0 var(--sp-6px); font-variant-numeric: tabular-nums; }
+  /* Los puntos suspensivos van encima del acento, igual que el recuento. */
+  .tabla-paginas .hueco { color: var(--muted); padding: 0 var(--sp-2px); }
+  /* «5 / 9»: la paginacion de movil. Solo se ve en el tramo estrecho; ver abajo. */
+  .pag-de { display: none; }
+  /* La busqueda sin resultados, DENTRO de la tabla: fuera se descuadraria con el
+     scroll horizontal, y la cabecera flotando sobre nada se lee como un fallo. */
+  .sin-resultado td { padding: var(--sp-24px) var(--sp-12px); text-align: center; color: var(--muted); }
+
+  /* En estrecho los mandos dejan de ir a los extremos y pasan a una linea cada
+     cosa: en una sola fila, el recuento —«Mostrando 1–25 de 197 anuncios»— y el
+     buscador se peleaban por el mismo hueco y ninguno cabia.
+     Por container query y contra la TARJETA, no contra la ventana: quien decide
+     si esto cabe es el ancho de la tabla. */
+  /* max-ok: la barra de mandos de la tabla pasa de extremos a una fila por cosa con una docena de propiedades que en ancho son las de la regla base (flex, alturas, padding, paginación) y hay ocultar/mostrar de dos variantes de texto; invertirlo obliga a duplicar la regla base entera */
+  @container tarjeta (max-width: 479px) {
+    /* UNA FILA CADA BARRA, tambien aqui. Antes cada cosa se iba a su propia linea y
+       eso son cuatro renglones de pantalla gastados en mandos; en un movil, media
+       pantalla antes de ver un solo anuncio.
+       Cabe porque las tres piezas encogen a la vez: el recuento pasa a su redaccion
+       corta, el desplegable pierde el «por página» y los botones de pagina bajan de
+       36 a 28px. Medido en 360px de ancho: sobra sitio en las dos barras. */
+    .campo.tabla-buscar { flex: 1 1 var(--buscar-base-compacta); max-width: none; min-width: 0; }
+    .tabla-cuenta { flex: 0 0 auto; white-space: nowrap; }
+    .cuenta-larga { display: none; }
+    .cuenta-corta { display: inline; }
+    /* El desplegable conserva su «POR PÁGINA»: medido, cabe. Lo unico que cambia es
+       que baja a la altura de los botones. */
+    .campo.tabla-porpagina { flex: 0 0 auto; height: var(--paginacion-compacta); padding-inline: var(--sp-8px); }
+    .tabla-rango { flex: 0 0 auto; white-space: nowrap; }
+    .tabla-paginas { flex: 1 1 auto; justify-content: flex-end; flex-wrap: nowrap; }
+    .pag { min-width: var(--paginacion-compacta); height: var(--paginacion-compacta); padding: 0 var(--sp-2px); }
+    /* LA LISTA DE NUMEROS SE VA ENTERA y en su sitio queda «5 / 9».
+       No es por tamaño: encogerlos solo aplaza el problema —a 360px no cabe ni con
+       botones de 24px, que ademas ya no se pueden pulsar—. Es que en un telefono se
+       pasa pagina a pagina con las flechas, y saltar a la 7 de 9 pulsando un
+       objetivo diminuto no es algo que nadie haga.
+       PERO PRIMERA Y ULTIMA SE QUEDAN. Estuvieron fuera y no valia: «de la 1 a la 19
+       es una pesadilla navegar». Sin la lista, esos dos botones son la unica forma
+       de moverse mas de un paso, y ocupan 56px de los 89 que sobraban. */
+    .pag:not(.salto), .tabla-paginas .hueco { display: none; }
+    .pag.extremo { display: inline-flex; }
+    .pag-de {
+      display: inline-grid; place-items: center; height: var(--paginacion-compacta); padding: 0 var(--sp-6px);
+      font-size: var(--t-sm); font-weight: 600; font-variant-numeric: tabular-nums;
+      color: var(--ink); white-space: nowrap;
+    }
+  }
+  /* La fecha manda en esta vista, asi que NO se esconde en estrecho como la de
+     las tarjetas: alli era un adorno al lado del estado y aqui es la columna que
+     ordena todo. Por eso lleva clase propia y no `.anuncio`.
+     Va a la DERECHA, en el mismo sitio que en las tarjetas: quien busca una
+     fecha concreta baja por el borde, y quien lee la noticia empieza por la
+     jugadora, que es el sujeto. */
+  th.cuando, td.cuando { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--muted); width: 1%; }
+  th.tipo, td.tipo { width: 1%; white-space: nowrap; }
+  /* Estas dos llevan dato corto y centrado, y pegadas al filete se leian
+     apretadas contra la columna de al lado. Al ser `width: 1%` el relleno es
+     justo lo que les da cuerpo: sin el, la columna mide lo que mide la pastilla
+     y ni un pixel mas. */
+  .cronologia th.tipo, .cronologia td.tipo,
+  .cronologia th.cuando, .cronologia td.cuando { padding-inline: var(--sp-16px); }
+  /* Filetes verticales entre celdas, y SOLO en el cuerpo. Con cinco columnas y
+     filas de dos alturas distintas, el ojo perdia la vertical a media tabla;
+     las lineas la sujetan.
+     Van con `+` para que la PRIMERA no lleve —seria un borde suelto contra el
+     margen de la tarjeta— y en el mismo gris que el resto de separadores.
+     En la CABECERA no: ahi la banda de color ya separa las columnas, y los
+     filetes la troceaban en cajitas en vez de dejarla leerse como una barra.
+     Con esto sobra ademas la excepcion que llevaba la cabecera sin titulo de la
+     columna de fuentes, que parecia una columna a la que se le habia olvidado
+     el nombre: ya no hay borde que quitarle. */
+  .cronologia td + td { border-left: 1px solid var(--line); }
+  /* La cabecera de la tabla, RELLENA DE ACENTO, igual que las dos barras de mandos.
+     Ha pasado por tres versiones en un dia y las dos primeras fallaban igual: al
+     10% de acento primero y en gris al 7% despues, o sea siempre un tono claro mas
+     en una pila de tonos claros. Lo que hace falta ahi no es un matiz, es un CORTE:
+     encima estan los mandos y debajo los datos, y esta banda es la que dice donde
+     empieza cada cosa.
+     Sin filete de 2px debajo: era del acento y ahora seria un borde del color del
+     propio fondo. La banda ya se separa ella sola.
+     El texto por `--texto-sobre-accent`, el token que cada liga ajusta a su acento;
+     asi vale igual sobre el marino de LF2 y sobre el azul claro de LFCh y N1, en
+     los dos temas. Medido: 14,5:1 en LF2 y 7,2:1 en LFCh. */
+  .cronologia thead th {
+    background: var(--banda-tabla);
+    border-bottom: 2px solid var(--accent);
+    /* Titulos en tinta normal, y esta es la unica pieza que NO vuelve como estaba.
+       Iban en `--accent-texto` y sobre este tinte se caen en OSCURO: el acento de
+       LF2 en tema oscuro es #2d5bb9 y da **2,61:1** ahi. Con `--ink`, 15,13:1.
+       Medido con el tema puesto a mano, sobre este mismo `color-mix`.
+       No es cosa del rediseño de hoy: venia asi desde que se pinto la tabla, y solo
+       se ve cuando alguien lo mide. El color ahi tampoco hacia falta: lo que dice
+       "esto es la cabecera" es el filete de 2px, no el color de las letras. */
+    color: var(--ink);
+    /* En negrita: la regla base los deja en 600, que con el cuerpo pequeño y las
+       mayusculas se quedaba corto contra el fondo teñido. */
+    font-weight: 700;
+  }
+  /* Y cada fila separada por su filete, del MISMO gris que los verticales: los
+     dos hacen el mismo trabajo -sujetar la retícula- y con dos colores parecian
+     dos cosas distintas.
+     El borde va en el `td` y no en el `tr`: con `border-collapse: collapse` un
+     borde puesto en la fila lo pisa cualquier celda que traiga el suyo, y aqui
+     las hay -la pestaña de MOVIMIENTO va con fondo propio-. */
+  .cronologia tbody td { border-bottom: 1px solid var(--line); }
+  /* Las dos reglas de la columna de Jugadora, que se leen juntas.
+     `width: 1%` la deja al ancho de su contenido y ni un pixel mas: sin ello el
+     navegador reparte el sobrante entre las dos columnas que no piden ancho
+     —jugadora y descripcion— y la de la foto se quedaba 396px para una foto y
+     un nombre. Ese sobrante lo quiere entero la descripcion, que es la unica
+     que crece de verdad.
+     `min-width` es entonces quien decide el ancho real, porque con `width: 1%`
+     la columna se queda en el MINIMO de su contenido. Medido fila a fila: con
+     150px se partian 7 nombres de 24 en dos lineas y la fila mas alta pasaba de
+     57 a 78px; con 260 no se parte ninguno y todas miden igual. La columna
+     queda en 322px, 74 menos que los 396 de antes.
+     El `width: 1%` ya no tiene puerta: vale a CUALQUIER ancho porque la
+     descripcion conserva su columna a cualquier ancho. Estuvo condicionado a
+     750 mientras la descripcion se plegaba ahi, y esa es justo la trampa que
+     hay que recordar: el dia que se quito el plegado, sin tocar esto, la
+     jugadora volvia a comerse el sobrante y la descripcion se quedaba en 40px
+     con el texto partido letra a letra. Las dos reglas van del brazo.
+     Lo que SI cambia con el ancho es el SUELO del nombre, y son DOS tramos. El
+     suelo del nombre y el ancho de la descripcion son el mismo numero visto por
+     los dos lados: cada pixel de suelo se lo quita a la noticia, asi que el
+     suelo sube segun sobra sitio.
+     Por debajo de 750 no hay suelo ninguno: el minimo lo pone el contenido, que
+     es lo que mejor reparte cuando no sobra nada. Hubo tramos de 150 y de 110
+     y se quitaron por sobrar.
+       >=884  260px. No se parte ningun nombre de los 24 y todas las filas miden
+              igual; sobra ancho para que la descripcion crezca igualmente.
+              884 y no 930: el numero de una consulta de contenedor NO es el de
+              la ventana. Mira la caja de CONTENIDO de `.envoltura`, asi que no
+              cuentan ni sus 16px de relleno por lado ni la barra de scroll si
+              esta puesta —de ahi que el desfase con la ventana sea de 32 o de
+              47 segun haya barra, y no un numero fijo—. Vale para todos los
+              umbrales de este fichero, no solo para este.
+              El limite exacto queda por eso algo borroso: la ventana a la que
+              salta depende de si hay barra. Con 884 salta en 931 con barra y en
+              930 sin ella, que es la precision que da esto.
+       >=750  200px. Aqui ya no cabe todo: la columna de MOVIMIENTO todavia
+              ocupa ancho -no se vuelve pestaña hasta 899- y con 260 la noticia
+              se quedaba corta antes que el nombre.
+        <750  sin suelo. Un suelo aqui solo sirve para quitarle ancho a la
+              noticia: 260 ni cabia -a 566px de tarjeta la tabla pedia 587 y
+              volvia el scroll lateral- y 150 dejaba 213 para el nombre contra
+              125 para la descripcion, mas ancho para quien pone el sujeto que
+              para lo que se viene a leer. Que el nombre se parta en dos lineas
+              no cuesta alto: la fila ya la marca la descripcion, que trae dos
+              clubes con su escudo. */
+  .en-cronologia th.jug, .en-cronologia td.jug { width: 1%; }
+  /* El suelo de la columna en movil: 110px, y el numero importa.
+     La regla base de `.nombre` lleva 150px sin condicion, y con ESE suelo se
+     partian nombres de club A MITAD DE PALABRA en la descripcion —"CD
+     PRESENTACIO / N DE GRANADA"—: medido a 390px, 3 en N1 y 15 en LF2; a 360px,
+     31 y 123. El auditor no lo cantaba, porque no hay nada desbordado ni
+     cortado: solo esta partido donde no toca.
+     Se quito el suelo entero y eso lo arreglo, pero dejaba la columna DEMASIADO
+     ESTRECHA a 390px —se ve mirandola, no midiendola—. 110px es el punto medio:
+     40px menos que el que rompia y 110 mas que nada. Medido otra vez a 360, 390
+     y 430 en N1 y en LF2: CERO palabras partidas en los seis casos. */
+  /* max-ok: el valor ancho de estas reglas es el de otras reglas base (varias propiedades, no un solo `display` que restaurar) y lo pisan reglas posteriores; invertir obliga a reescribir esa cascada y mover el estilo ancho a varios bloques */
+  @container contenido (max-width: 749px) {
+    /* Sin suelo de ancho, y el interlineado apretado.
+       En movil el nombre se parte en dos o tres lineas —"Catalina Lopez Linares
+       Marian" son tres en una columna de 140px, "Ana Meca" es una— y con el
+       interlineado normal esa diferencia estiraba la fila de 68px a 133px: el
+       auditor lo cantaba como `filas-descuadradas` a los tres anchos de movil.
+       No era un fallo de maquetacion, era el contenido; lo que se puede hacer es
+       que cada linea de mas cueste menos.
+
+       Va SIN `.en-cronologia`, igual que el `white-space: normal` de mas abajo y
+       por el mismo motivo: la tabla de PLANTILLA tiene el mismo problema y
+       ninguna clase con la que distinguirla. Se quedaba en el suelo de 150 de la
+       regla base y a 360px la columna pedia 212px de los 342 disponibles, con lo
+       que la tabla se salia 21px de su tarjeta. Poder partirse no bastaba: en
+       una tabla `auto` ninguna columna baja de su minimo, y el minimo lo ponia
+       ese suelo. Los tramos de arriba de 750 siguen siendo de la cronologia: son
+       su reparto de columnas, no el de la plantilla. */
+    td.jug .nombre { min-width: var(--jug-nombre-min); line-height: 1.1; }
+  }
+  @container contenido (min-width: 750px) {
+    .en-cronologia td.jug .nombre { min-width: var(--jug-nombre-min-cronologia); }
+  }
+  @container contenido (min-width: 884px) {
+    .en-cronologia td.jug .nombre { min-width: var(--jug-nombre-min-cronologia-ancha); }
+  }
+
